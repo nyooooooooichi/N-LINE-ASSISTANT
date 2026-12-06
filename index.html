@@ -165,7 +165,6 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
  async function reset(){running=false;await cancelBackgroundPush();ended=false;elapsedBefore=0;announcedCycle=-1;cancelAnimationFrame(raf);releaseWake();if('speechSynthesis'in window)speechSynthesis.cancel();$('total').classList.remove('complete');$('notice').classList.remove('warn');$('noticeText').textContent='スタートを押すと50分のカウントを開始します。';render();}
  $('start').addEventListener('click',startPause);$('reset').addEventListener('click',reset);$('testSound').addEventListener('click',testSound);
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&running){render();}});
- refreshVoiceUI();
  render();
 })();
 </script>
