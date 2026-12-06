@@ -121,6 +121,32 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
  });
 
  let running=false, ended=false, startedAt=0, elapsedBefore=0, raf=0, announcedCycle=-1, wakeLock=null;
+ let cameraStream=null,cameraVideo=null;
+ async function ensureCamera(){
+   if(cameraStream && cameraStream.getVideoTracks().some(t=>t.readyState==='live'))return true;
+   if(!navigator.mediaDevices?.getUserMedia){
+     alert('このブラウザではカメラを利用できません。HTTPS接続と対応ブラウザをご確認ください。');
+     return false;
+   }
+   try{
+     cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});
+     cameraVideo=document.createElement('video');
+     cameraVideo.autoplay=true;
+     cameraVideo.muted=true;
+     cameraVideo.playsInline=true;
+     cameraVideo.setAttribute('aria-hidden','true');
+     cameraVideo.style.cssText='position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:-10px;top:-10px';
+     document.body.appendChild(cameraVideo);
+     cameraVideo.srcObject=cameraStream;
+     await cameraVideo.play();
+     return true;
+   }catch(e){
+     cameraStream=null;
+     const message=e?.name==='NotAllowedError'?'カメラの使用が許可されませんでした。ブラウザの設定でカメラを許可してください。':e?.name==='NotFoundError'?'利用できるカメラが見つかりません。':'カメラを起動できませんでした。ブラウザのカメラ設定をご確認ください。';
+     alert(message);
+     return false;
+   }
+ }
  const fmt=s=>{s=Math.max(0,Math.ceil(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
  function speakReminder(){
    if(!('speechSynthesis' in window))return false;
@@ -217,8 +243,11 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
  }
  async function acquireWake(){try{if('wakeLock'in navigator)wakeLock=await navigator.wakeLock.request('screen')}catch(e){}}
  function releaseWake(){if(wakeLock){wakeLock.release().catch(()=>{});wakeLock=null}}
- function startPause(){
+ async function startPause(){
    if(running){elapsedBefore+=(performance.now()-startedAt)/1000;running=false;cancelAnimationFrame(raf);releaseWake();render();return;}
+   // Ask for camera permission directly from the Start/Resume tap.
+   const cameraReady=await ensureCamera();
+   if(!cameraReady)return;
    if(ended||elapsedBefore>=TOTAL){elapsedBefore=0;announcedCycle=-1;ended=false;$('total').classList.remove('complete');}
    // Start audio while the tap is still active, then keep the screen awake when supported.
    unlockAudio();
