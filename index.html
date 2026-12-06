@@ -26,7 +26,7 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
 </style>
 </head>
 <body>
-<div class="install-prompt" id="installPrompt" role="dialog" aria-modal="true" aria-labelledby="installTitle">
+<div class="install-prompt" id="installPrompt" role="alertdialog" aria-modal="true" aria-labelledby="installTitle">
  <div class="install-box">
   <h2 id="installTitle">ホーム画面に追加してください</h2>
   <p>N-LINE ASSISTANTをバックグラウンド通知でも使うには、ホーム画面への追加が必要です。</p>
@@ -35,9 +35,7 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
    <p><b>②</b>「ホーム画面に追加」を選択</p>
    <p><b>③</b> 追加後、ホーム画面のN-LINE ASSISTANTアイコンから開いてください。</p>
   </div>
-  <p>追加済みの場合は、この案内は表示されません。今のページから移動する必要もありません。</p>
-  <button class="primary" id="installPromptClose">確認しました</button>
- </div>
+</div>
 </div>
 
 <main>
@@ -76,10 +74,15 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
  let pushSubscription=null,pushEnabled=false;
  const $=id=>document.getElementById(id);
  const isStandalone=()=>window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
- function updateInstallPrompt(){ $('installPrompt').classList.toggle('show',!isStandalone()); }
- $('installPromptClose').addEventListener('click',()=>$('installPrompt').classList.remove('show'));
+ function updateInstallPrompt(){
+  const needsInstall=!isStandalone();
+  $('installPrompt').classList.toggle('show',needsInstall);
+  $('main').inert=needsInstall;
+  document.body.style.overflow=needsInstall?'hidden':'';
+ }
  updateInstallPrompt();
  window.addEventListener('pageshow',updateInstallPrompt);
+ window.matchMedia('(display-mode: standalone)').addEventListener?.('change',updateInstallPrompt);
 
  let running=false, ended=false, startedAt=0, elapsedBefore=0, raf=0, announcedCycle=-1, wakeLock=null;
  const fmt=s=>{s=Math.max(0,Math.ceil(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
