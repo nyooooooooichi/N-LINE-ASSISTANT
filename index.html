@@ -21,8 +21,8 @@ main{width:min(100%,560px)}header{display:flex;justify-content:space-between;ali
 footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15px 8px 0}.complete{color:var(--green)}
 @media(max-width:390px){body{padding:14px}.card{padding:19px}.stat strong{font-size:22px}}
 
-.update-banner{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:15;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid #52769c;border-radius:15px;background:linear-gradient(120deg,#172b43f5,#0c192af5);box-shadow:0 12px 40px #0009;backdrop-filter:blur(12px)}
-.update-banner span{font-size:13px;font-weight:700;color:#eaf4ff}.update-banner button{padding:11px 17px;white-space:nowrap;background:linear-gradient(135deg,#7cc4ff,#438ef0);color:#071426}
+.update-banner{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:15;display:none;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid #52769c;border-radius:15px;background:linear-gradient(120deg,#172b43f5,#0c192af5);box-shadow:0 12px 40px #0009;backdrop-filter:blur(12px)}
+.update-banner.show{display:flex}.update-banner span{font-size:13px;font-weight:700;color:#eaf4ff}.update-banner button{padding:11px 17px;white-space:nowrap;background:linear-gradient(135deg,#7cc4ff,#438ef0);color:#071426}
 </style>
 </head>
 <body>
@@ -60,12 +60,23 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
  const TOTAL=50*60, PERIOD=120, ALERT_AT=115, CYCLES=25;
  const $=id=>document.getElementById(id);
 
- // The refresh control is always visible; update checks are optional and cannot block the timer.
+ // Show the refresh banner only when a newer service worker is ready.
  let updateRegistration=null,refreshingForUpdate=false;
  if('serviceWorker' in navigator){
-   navigator.serviceWorker.register('./sw.js').then(reg=>{
+   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
      updateRegistration=reg;
-     reg.update().catch(()=>{});
+     const showReady=()=>{
+       if(reg.waiting && navigator.serviceWorker.controller)$('updateBanner').classList.add('show');
+     };
+     showReady();
+     reg.addEventListener('updatefound',()=>{
+       const worker=reg.installing;
+       if(!worker)return;
+       worker.addEventListener('statechange',()=>{
+         if(worker.state==='installed' && navigator.serviceWorker.controller)$('updateBanner').classList.add('show');
+       });
+     });
+     reg.update().then(showReady).catch(()=>{});
    }).catch(()=>{});
    navigator.serviceWorker.addEventListener('controllerchange',()=>{
      if(refreshingForUpdate)window.location.reload();
