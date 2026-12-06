@@ -2,14 +2,14 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#09111f">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="manifest" href="./manifest.webmanifest">
 <title>N-LINE ASSISTANT</title>
 <style>
 :root{color-scheme:dark;--bg:#080e19;--panel:#111c2d;--panel2:#0d1727;--line:#263750;--muted:#91a3bd;--text:#eff6ff;--blue:#79baff;--green:#5be0a2;--amber:#ffc66e}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:22px;display:grid;place-items:center;background:radial-gradient(ellipse at 50% -15%,#203c60 0,transparent 55%),var(--bg);color:var(--text);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+*{box-sizing:border-box;touch-action:manipulation}html{touch-action:manipulation;-webkit-text-size-adjust:100%}body{margin:0;min-height:100vh;padding:22px;display:grid;place-items:center;background:radial-gradient(ellipse at 50% -15%,#203c60 0,transparent 55%),var(--bg);color:var(--text);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 main{width:min(100%,560px)}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}.brand{font-weight:850;letter-spacing:.16em;font-size:14px}.brand b{color:var(--blue)}.status{font-size:10px;letter-spacing:.12em;padding:7px 11px;border-radius:99px;border:1px solid #34516d;color:#a9c8e9;background:#122238}
 .card{padding:24px;border-radius:24px;border:1px solid var(--line);background:linear-gradient(155deg,#142238f5,#0d1728f7);box-shadow:0 24px 80px #0008}
 .label{text-align:center;color:var(--muted);font-size:11px;letter-spacing:.15em;text-transform:uppercase}.time{font-size:clamp(58px,16vw,84px);line-height:1.1;font-weight:760;letter-spacing:-.06em;text-align:center;font-variant-numeric:tabular-nums;margin:9px 0 4px}.caption{text-align:center;color:var(--muted);font-size:13px}
@@ -20,6 +20,30 @@ main{width:min(100%,560px)}header{display:flex;justify-content:space-between;ali
 .settings{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:15px 3px 0;color:#c9d8eb;font-size:13px}.toggle{display:flex;align-items:center;gap:8px}.toggle input{width:18px;height:18px;accent-color:#69b4ff}
 footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15px 8px 0}.complete{color:var(--green)}
 @media(max-width:390px){body{padding:14px}.card{padding:19px}.stat strong{font-size:22px}}
+
+/* Landscape layout: use the full width and keep the timer controls compact. */
+@media (orientation:landscape) and (max-height:600px){
+ body{min-height:100svh;padding:10px 18px;place-items:center}
+ main{width:min(100%,1000px)}
+ header{margin-bottom:8px}
+ .card{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);column-gap:18px;row-gap:8px;padding:15px 20px;border-radius:18px}
+ .label,.time,.caption,.track{grid-column:1}
+ .label{text-align:left;font-size:10px}
+ .time{text-align:left;font-size:clamp(42px,10vh,66px);margin:0}
+ .caption{text-align:left;font-size:11px}
+ .track{margin:5px 0 8px}
+ .grid{grid-column:2;grid-row:1 / span 4;align-self:center;gap:8px}
+ .stat{padding:12px}
+ .stat strong{font-size:clamp(20px,5vh,27px)}
+ .notice,.actions,.card>#testSound,.settings{grid-column:1 / -1}
+ .notice{margin-top:2px;min-height:40px;padding:9px 12px}
+ .actions{margin-top:2px}
+ .actions button{padding:11px}
+ .card>#testSound{margin-top:0!important;padding:10px}
+ .settings{padding-top:2px}
+ footer{margin-top:7px;font-size:10px}
+}
+
 
 .update-banner{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:15;display:none;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid #52769c;border-radius:15px;background:linear-gradient(120deg,#172b43f5,#0c192af5);box-shadow:0 12px 40px #0009;backdrop-filter:blur(12px)}
 .update-banner.show{display:flex}.update-banner span{font-size:13px;font-weight:700;color:#eaf4ff}.update-banner button{padding:11px 17px;white-space:nowrap;background:linear-gradient(135deg,#7cc4ff,#438ef0);color:#071426}
@@ -205,6 +229,14 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
  $('reset').addEventListener('click',reset);
  $('testSound').addEventListener('click',testSound);
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&running){render();}});
+ // Prevent iOS Safari gesture-based pinch and double-tap zoom on this timer interface.
+ document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
+ let lastTouchEnd=0;
+ document.addEventListener('touchend',e=>{
+   const now=Date.now();
+   if(now-lastTouchEnd<=300)e.preventDefault();
+   lastTouchEnd=now;
+ },{passive:false});
  render();
 })();
 </script>
