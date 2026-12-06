@@ -228,21 +228,51 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
    let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});pushSubscription=sub;
    const saved=await fetch(PUSH_API+'/api/push/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({subscription:sub})});if(!saved.ok)throw Error('通知登録を保存できませんでした。');
  }
- async function requestPushPermission(){
+ function requestPushPermission(){
   const status=$('pushPermissionStatus'),button=$('pushPermission');
-  if(!('Notification'in window)){status.textContent='この端末はWeb通知に対応していません。';return;}
-  if(!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone){status.textContent='ホーム画面に追加したアイコンから開いてください。';return;}
-  if(Notification.permission==='denied'){status.textContent='通知がブロックされています。iPhoneの設定から許可してください。';return;}
-  button.disabled=true;
-  try{
-   let permission=Notification.permission;
-   if(permission==='default')permission=await Notification.requestPermission();
-   if(permission!=='granted')throw Error('通知は許可されませんでした。');
-   await ensurePushSubscription();
-   status.textContent='通知は許可済みです。バックグラウンド通知を利用できます。';
+  if(!('Notification'in window)){
+   status.textContent='この端末はWeb通知に対応していません。';
+   return;
+  }
+  if(!isStandalone()){
+   status.textContent='ホーム画面に追加したアイコンから開いてください。';
+   return;
+  }
+  if(Notification.permission==='denied'){
+   status.textContent='通知がブロックされています。iPhoneの「設定」から通知を許可してください。';
+   return;
+  }
+  if(Notification.permission==='granted'){
+   status.textContent='通知は許可済みです。バックグラウンド通知を使えます。';
    button.textContent='通知は許可済み';
-  }catch(e){status.textContent=e.message||'通知の設定に失敗しました。';}
-  finally{button.disabled=false;}
+   return;
+  }
+  // Keep the permission request directly inside the tap handler.
+  button.disabled=true;
+  status.textContent='iPhoneの通知許可を確認しています…';
+  try{
+   const result=Notification.requestPermission();
+   if(result && typeof result.then==='function'){
+    result.then(permission=>{
+     if(permission==='granted'){
+      status.textContent='通知は許可済みです。バックグラウンド通知を使えます。';
+      button.textContent='通知は許可済み';
+     }else if(permission==='denied'){
+      status.textContent='通知が拒否されました。iPhoneの「設定」から許可してください。';
+     }else{
+      status.textContent='通知はまだ許可されていません。もう一度ボタンを押してください。';
+     }
+    }).catch(()=>{
+     status.textContent='通知許可画面を開けませんでした。ホーム画面のアイコンから開いているか確認してください。';
+    }).finally(()=>{button.disabled=false;});
+   }else{
+    button.disabled=false;
+    status.textContent='この環境では通知許可を取得できません。iOS 16.4以降のホーム画面アプリでお試しください。';
+   }
+  }catch(e){
+   button.disabled=false;
+   status.textContent='通知許可画面を開けませんでした。iOS 16.4以降のホーム画面アプリでお試しください。';
+  }
  }
  async function scheduleBackgroundPush(elapsed){
    await ensurePushSubscription();const startAt=Date.now()+1500;
