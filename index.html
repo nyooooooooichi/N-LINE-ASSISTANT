@@ -58,12 +58,12 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
    u.lang='ja-JP';
    // Prefer a Japanese masculine-sounding system voice when one is available.
    const voices=speechSynthesis.getVoices();
-   const maleNames=/男性|male|oto ya|otoya|keita|ichiro|takumi|hiroshi|akira/i;
+   const maleNames=/男性|male|otoya|keita|ichiro|takumi|hiroshi|akira/i;
    const japanese=voices.filter(v=>/^ja([_-]|$)/i.test(v.lang));
    const preferred=japanese.find(v=>maleNames.test(v.name));
    if(preferred)u.voice=preferred;
    // Lower pitch and measured pacing for a calm, composed AI-assistant delivery.
-   u.rate=0.92;u.pitch=0.76;u.volume=1.0;
+   u.rate=0.90;u.pitch=0.98;u.volume=1.0;
    speechSynthesis.speak(u);
    return true;
  }
