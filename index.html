@@ -62,7 +62,7 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
 <script>
 (() => {
  const TOTAL=50*60, PERIOD=120, ALERT_AT=115, CYCLES=25;
- const SHARED_VOICE_URL='./assets/voice-reminder.webm';
+ const SHARED_VOICE_URL='./assets/voice-reminder.b64';
  let sharedVoiceBlob=null;
  const $=id=>document.getElementById(id);
  let running=false, ended=false, startedAt=0, elapsedBefore=0, raf=0, announcedCycle=-1, wakeLock=null;
@@ -139,9 +139,11 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
    try{
      const response=await fetch(SHARED_VOICE_URL,{cache:'no-store'});
      if(!response.ok)throw new Error('共有音声は未登録');
-     const blob=await response.blob();
-     if(!blob.size)throw new Error('共有音声が空です');
-     sharedVoiceBlob=blob;return true;
+     const encoded=(await response.text()).replace(/\\s/g,'');
+     if(!encoded)throw new Error('共有音声が空です');
+     const raw=atob(encoded),bytes=new Uint8Array(raw.length);
+     for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+     sharedVoiceBlob=new Blob([bytes],{type:'audio/webm'});return true;
    }catch(e){sharedVoiceBlob=null;return false;}
  }
  async function downloadSavedVoice(){
