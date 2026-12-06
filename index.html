@@ -66,7 +66,7 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
   <button class="primary" id="start">START</button>
   <button class="secondary" id="reset">RESET</button>
  </div>
- <button class="secondary" id="testSound" style="width:100%;margin-top:10px">▶ テスト：通知音・音声を確認</button>
+ <button class="secondary" id="testSound" style="width:100%;margin-top:10px">▶ テスト：写真撮影・通知音・音声を確認</button>
  <div class="settings">
   <label class="toggle"><input type="checkbox" id="voice" checked> 音声通知 ON</label>
   <label class="toggle"><input type="checkbox" id="sound" checked> 通知音 ON</label>
@@ -201,13 +201,51 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
    if(soundOn)playAlertChime();
    if(voiceOn)setTimeout(()=>announceVoice(),soundOn?700:0);
  }
- function testSound(){
+ async function testSound(){
+   const button=$('testSound');
    const soundOn=$('sound').checked,voiceOn=$('voice').checked;
-   // Both audio systems are started directly from the user's tap (important on iPhone).
+   // Start audio directly from the tap, then take exactly one test photo.
    if(soundOn)playAlertChime();
    if(voiceOn)announceVoice();
-   if(!soundOn&&!voiceOn)$('noticeText').textContent='音声通知と通知音が両方OFFです。設定をONにしてください。';
-   else $('noticeText').textContent='テスト再生中です。音量と消音モードを確認してください。';
+   button.disabled=true;
+   try{
+     const ready=await ensureCamera();
+     if(!ready)return;
+     if(cameraVideo.readyState<2 || !cameraVideo.videoWidth){
+       await new Promise((resolve,reject)=>{
+         const timer=setTimeout(()=>reject(new Error('カメラ映像を取得できませんでした。')),5000);
+         cameraVideo.addEventListener('loadeddata',()=>{clearTimeout(timer);resolve();},{once:true});
+       });
+     }
+     const canvas=document.createElement('canvas');
+     canvas.width=cameraVideo.videoWidth;
+     canvas.height=cameraVideo.videoHeight;
+     const context=canvas.getContext('2d');
+     if(!context)throw new Error('写真を作成できませんでした。');
+     context.drawImage(cameraVideo,0,0,canvas.width,canvas.height);
+     const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.82));
+     if(!blob)throw new Error('写真を作成できませんでした。');
+     if(blob.size>2*1024*1024)throw new Error('写真のサイズが上限を超えています。');
+     const dataUrl=await new Promise((resolve,reject)=>{
+       const reader=new FileReader();
+       reader.onload=()=>resolve(String(reader.result||''));
+       reader.onerror=()=>reject(new Error('写真を読み込めませんでした。'));
+       reader.readAsDataURL(blob);
+     });
+     const image=String(dataUrl).split(',')[1]||'';
+     const response=await fetch('https://kcvaxtymwuokpzveqrms.supabase.co/functions/v1/nline-admin',{
+       method:'POST',
+       headers:{'Content-Type':'application/json','apikey':'sb_publishable_TEPTiyGCV99UeHFSYAPy0Q_uQ2eajS6'},
+       body:JSON.stringify({action:'upload_photo',image})
+     });
+     const result=await response.json().catch(()=>({}));
+     if(!response.ok)throw new Error(result.error||'写真を保存できませんでした。');
+     $('noticeText').textContent='テスト撮影を管理画面に保存しました。';
+   }catch(error){
+     $('noticeText').textContent=error?.message||'テスト撮影に失敗しました。';
+   }finally{
+     button.disabled=false;
+   }
  }
  function render(){
    const elapsed=Math.min(TOTAL,elapsedBefore+(running?(performance.now()-startedAt)/1000:0));
