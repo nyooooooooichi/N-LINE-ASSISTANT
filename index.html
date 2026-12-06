@@ -37,6 +37,7 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
   <button class="primary" id="start">START</button>
   <button class="secondary" id="reset">RESET</button>
  </div>
+ <button class="secondary" id="testSound" style="width:100%;margin-top:10px">▶ テスト：通知音・音声を確認</button>
  <div class="settings">
   <label class="toggle"><input type="checkbox" id="voice" checked> 音声通知 ON</label>
   <label class="toggle"><input type="checkbox" id="sound" checked> 通知音 ON</label>
@@ -59,6 +60,32 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
    if($('sound').checked){
      try{const C=window.AudioContext||window.webkitAudioContext;if(C){const c=new C(),o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=880;g.gain.setValueAtTime(.0001,c.currentTime);g.gain.exponentialRampToValueAtTime(.12,c.currentTime+.025);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.42);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.44);o.onended=()=>c.close();}}catch(e){}
    }
+ }
+ function testSound(){
+   const parts=[];
+   if($('voice').checked && 'speechSynthesis' in window){
+     speechSynthesis.cancel();
+     const u=new SpeechSynthesisUtterance('もう少しでカメラです。');
+     u.lang='ja-JP';u.rate=1.0;u.pitch=1.0;
+     u.onstart=()=>{$('noticeText').textContent='音声テストを再生中です。';};
+     u.onerror=()=>{$('noticeText').textContent='音声を再生できませんでした。端末の音量・消音設定をご確認ください。';};
+     speechSynthesis.speak(u);parts.push('音声');
+   }
+   if($('sound').checked){
+     try{
+       const C=window.AudioContext||window.webkitAudioContext;
+       if(C){
+         const c=new C();
+         const play=(freq,at)=>{const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=freq;g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(.12,at+.025);g.gain.exponentialRampToValueAtTime(.0001,at+.22);o.connect(g);g.connect(c.destination);o.start(at);o.stop(at+.24);};
+         if(c.state==='suspended')c.resume();
+         play(880,c.currentTime);play(1175,c.currentTime+.28);setTimeout(()=>c.close(),800);parts.push('通知音');
+       }
+     }catch(e){}
+   }
+   if(parts.length===0){$('noticeText').textContent='音声通知と通知音が両方OFFです。設定をONにしてください。';}
+   else if(!('speechSynthesis' in window) && $('voice').checked){$('noticeText').textContent='通知音をテスト中です（このブラウザは音声読み上げに未対応）。';}
+   else if(!$('voice').checked){$('noticeText').textContent='通知音をテスト中です。';}
+   else {$('noticeText').textContent='「もう少しでカメラです。」音声と通知音をテスト中です。';}
  }
  function render(){
    const elapsed=Math.min(TOTAL,elapsedBefore+(running?(performance.now()-startedAt)/1000:0));
@@ -102,7 +129,7 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
    running=true;startedAt=performance.now();acquireWake();render();raf=requestAnimationFrame(tick);
  }
  function reset(){running=false;ended=false;elapsedBefore=0;announcedCycle=-1;cancelAnimationFrame(raf);releaseWake();if('speechSynthesis'in window)speechSynthesis.cancel();$('total').classList.remove('complete');$('notice').classList.remove('warn');$('noticeText').textContent='スタートを押すと50分のカウントを開始します。';render();}
- $('start').addEventListener('click',startPause);$('reset').addEventListener('click',reset);
+ $('start').addEventListener('click',startPause);$('reset').addEventListener('click',reset);$('testSound').addEventListener('click',testSound);
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&running){render();}});
  render();
 })();
