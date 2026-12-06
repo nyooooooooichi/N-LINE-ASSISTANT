@@ -298,7 +298,10 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
  function releaseWake(){if(wakeLock){wakeLock.release().catch(()=>{});wakeLock=null}}
  async function startPause(){
    if(running){elapsedBefore+=(performance.now()-startedAt)/1000;running=false;cancelAnimationFrame(raf);releaseWake();render();return;}
-   // The timer itself does not need the camera. Camera starts only for an explicit test capture.
+   // Request camera permission from the Start/Resume tap, then immediately release the camera.
+   const cameraReady=await ensureCamera();
+   if(!cameraReady)return;
+   stopCamera();
    if(ended||elapsedBefore>=TOTAL){elapsedBefore=0;announcedCycle=-1;ended=false;$('total').classList.remove('complete');}
    // Start audio while the tap is still active, then keep the screen awake when supported.
    unlockAudio();
