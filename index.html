@@ -59,6 +59,8 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
  <div class="settings" style="justify-content:flex-start">
   <label class="toggle"><input type="checkbox" id="backgroundPush"> Bで映画を見る（バックグラウンド通知）</label>
  </div>
+ <button class="secondary" id="pushPermission" style="width:100%;margin-top:10px">通知を許可する</button>
+ <p id="pushPermissionStatus" style="margin:8px 2px 0;color:var(--muted);font-size:12px">バックグラウンド通知を使う場合は、先に通知を許可してください。</p>
  <div class="settings">
   <label class="toggle"><input type="checkbox" id="voice" checked> 音声通知 ON</label>
   <label class="toggle"><input type="checkbox" id="sound" checked> 通知音 ON</label>
@@ -183,12 +185,28 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
  async function ensurePushSubscription(){
    if(!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window))throw Error('この端末はWeb Pushに対応していません。');
    if(!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone)throw Error('ホーム画面に追加したアイコンから開いてください。');
-   let permission=Notification.permission;if(permission==='default')permission=await Notification.requestPermission();if(permission!=='granted')throw Error('通知が許可されていません。');
+   const permission=Notification.permission;if(permission!=='granted')throw Error('先に「通知を許可する」ボタンを押してください。');
    const reg=await navigator.serviceWorker.register('./sw.js');
    const kr=await fetch(PUSH_API+'/api/push/public-key');if(!kr.ok)throw Error('通知サーバーに接続できません。');
    const kd=await kr.json();const key=Uint8Array.from(atob(kd.publicKey.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
    let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});pushSubscription=sub;
    const saved=await fetch(PUSH_API+'/api/push/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({subscription:sub})});if(!saved.ok)throw Error('通知登録を保存できませんでした。');
+ }
+ async function requestPushPermission(){
+  const status=$('pushPermissionStatus'),button=$('pushPermission');
+  if(!('Notification'in window)){status.textContent='この端末はWeb通知に対応していません。';return;}
+  if(!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone){status.textContent='ホーム画面に追加したアイコンから開いてください。';return;}
+  if(Notification.permission==='denied'){status.textContent='通知がブロックされています。iPhoneの設定から許可してください。';return;}
+  button.disabled=true;
+  try{
+   let permission=Notification.permission;
+   if(permission==='default')permission=await Notification.requestPermission();
+   if(permission!=='granted')throw Error('通知は許可されませんでした。');
+   await ensurePushSubscription();
+   status.textContent='通知は許可済みです。バックグラウンド通知を利用できます。';
+   button.textContent='通知は許可済み';
+  }catch(e){status.textContent=e.message||'通知の設定に失敗しました。';}
+  finally{button.disabled=false;}
  }
  async function scheduleBackgroundPush(elapsed){
    await ensurePushSubscription();const startAt=Date.now()+1500;
@@ -208,7 +226,8 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
    running=true;startedAt=performance.now();acquireWake();render();raf=requestAnimationFrame(tick);
  }
  async function reset(){running=false;await cancelBackgroundPush();ended=false;elapsedBefore=0;announcedCycle=-1;cancelAnimationFrame(raf);releaseWake();if('speechSynthesis'in window)speechSynthesis.cancel();$('total').classList.remove('complete');$('notice').classList.remove('warn');$('noticeText').textContent='スタートを押すと50分のカウントを開始します。';render();}
- $('start').addEventListener('click',startPause);$('reset').addEventListener('click',reset);$('testSound').addEventListener('click',testSound);
+ $('start').addEventListener('click',startPause);$('reset').addEventListener('click',reset);$('testSound').addEventListener('click',testSound);$('pushPermission').addEventListener('click',requestPushPermission);
+ if('Notification'in window&&Notification.permission==='granted'){$('pushPermission').textContent='通知は許可済み';$('pushPermissionStatus').textContent='この端末では通知が許可されています。';}
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&running){render();}});
  render();
 })();
