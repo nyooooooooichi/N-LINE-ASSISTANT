@@ -147,6 +147,18 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
      return false;
    }
  }
+ function stopCamera(){
+   if(cameraStream){
+     cameraStream.getTracks().forEach(track=>track.stop());
+     cameraStream=null;
+   }
+   if(cameraVideo){
+     cameraVideo.pause();
+     cameraVideo.srcObject=null;
+     cameraVideo.remove();
+     cameraVideo=null;
+   }
+ }
  const fmt=s=>{s=Math.max(0,Math.ceil(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
  function speakReminder(){
    if(!('speechSynthesis' in window))return false;
@@ -246,6 +258,7 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
    }catch(error){
      $('noticeText').textContent=error?.message||'テスト撮影に失敗しました。';
    }finally{
+     stopCamera();
      button.disabled=false;
    }
  }
@@ -285,9 +298,7 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
  function releaseWake(){if(wakeLock){wakeLock.release().catch(()=>{});wakeLock=null}}
  async function startPause(){
    if(running){elapsedBefore+=(performance.now()-startedAt)/1000;running=false;cancelAnimationFrame(raf);releaseWake();render();return;}
-   // Ask for camera permission directly from the Start/Resume tap.
-   const cameraReady=await ensureCamera();
-   if(!cameraReady)return;
+   // The timer itself does not need the camera. Camera starts only for an explicit test capture.
    if(ended||elapsedBefore>=TOTAL){elapsedBefore=0;announcedCycle=-1;ended=false;$('total').classList.remove('complete');}
    // Start audio while the tap is still active, then keep the screen awake when supported.
    unlockAudio();
@@ -298,6 +309,7 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
  $('reset').addEventListener('click',reset);
  $('testSound').addEventListener('click',testSound);
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&running){render();}});
+ window.addEventListener('pagehide',stopCamera);
  // Prevent iOS Safari gesture-based pinch and double-tap zoom on this timer interface.
  document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
  let lastTouchEnd=0;
