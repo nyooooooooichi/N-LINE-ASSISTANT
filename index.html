@@ -211,11 +211,13 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
    try{
      const ready=await ensureCamera();
      if(!ready)return;
-     if(cameraVideo.readyState<2 || !cameraVideo.videoWidth){
-       await new Promise((resolve,reject)=>{
-         const timer=setTimeout(()=>reject(new Error('カメラ映像を取得できませんでした。')),5000);
-         cameraVideo.addEventListener('loadeddata',()=>{clearTimeout(timer);resolve();},{once:true});
-       });
+     // iOS Safari can fire loadeddata before the first usable frame; wait for real dimensions.
+     const frameDeadline=Date.now()+10000;
+     while((!cameraVideo || cameraVideo.readyState<2 || !cameraVideo.videoWidth || !cameraVideo.videoHeight) && Date.now()<frameDeadline){
+       await new Promise(resolve=>setTimeout(resolve,150));
+     }
+     if(!cameraVideo || cameraVideo.readyState<2 || !cameraVideo.videoWidth || !cameraVideo.videoHeight){
+       throw new Error('カメラ映像を取得できませんでした。カメラの許可を確認して、もう一度お試しください。');
      }
      const canvas=document.createElement('canvas');
      canvas.width=cameraVideo.videoWidth;
