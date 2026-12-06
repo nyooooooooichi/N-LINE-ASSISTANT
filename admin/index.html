@@ -8,16 +8,16 @@
 <style>
 :root{color-scheme:dark;--bg:#080d18;--panel:#111b2b;--line:#26364d;--text:#edf4ff;--muted:#91a3bb;--accent:#71c7ff;--danger:#ff7474}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#18314d 0,transparent 55%),var(--bg);color:var(--text);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
-main{width:min(1100px,100%);margin:auto;padding:28px 18px 60px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:28px}.brand{font-size:13px;letter-spacing:.22em;color:var(--accent)}h1{font-size:clamp(26px,5vw,38px);margin:6px 0;font-weight:650}.sub,.muted{color:var(--muted)}.panel{background:linear-gradient(145deg,#142238,#0e1726);border:1px solid var(--line);border-radius:18px;padding:22px;margin:16px 0;box-shadow:0 16px 45px #0003}.login{max-width:480px;margin:8vh auto}.field{display:flex;gap:9px;margin-top:16px;flex-wrap:wrap}input{flex:1;min-width:180px;background:#091321;border:1px solid var(--line);border-radius:10px;padding:13px;color:var(--text);font-size:16px}button{border:0;border-radius:10px;padding:12px 17px;background:var(--accent);color:#06111d;font-weight:700;font-size:14px;cursor:pointer}button.secondary{background:#25364c;color:var(--text)}button.danger{background:#4a2028;color:#ffdede}.hidden{display:none!important}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.stat{background:#0b1524;border:1px solid var(--line);border-radius:13px;padding:15px}.stat strong{display:block;font-size:27px}.stat span{font-size:12px;color:var(--muted)}.sectionhead{display:flex;justify-content:space-between;align-items:center;gap:12px}h2{font-size:18px;margin:0}.item{border-top:1px solid var(--line);padding:14px 0;display:flex;align-items:center;justify-content:space-between;gap:14px}.item:first-child{border-top:0}.item small{display:block;color:var(--muted)}.photo{width:100%;max-width:220px;border-radius:10px;border:1px solid var(--line);display:block;margin-top:10px}.status{min-height:24px;color:var(--accent);margin-top:12px}.empty{padding:24px;text-align:center;color:var(--muted)}.right{display:flex;gap:8px;align-items:center;flex-wrap:wrap}@media(max-width:600px){main{padding:20px 13px}.stats{grid-template-columns:1fr 1fr}.item{align-items:flex-start;flex-direction:column}.login{margin-top:5vh}.panel{padding:17px}}
+main{width:min(1100px,100%);margin:auto;padding:28px 18px 60px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:28px}.brand{font-size:13px;letter-spacing:.22em;color:var(--accent)}h1{font-size:clamp(26px,5vw,38px);margin:6px 0;font-weight:650}.sub,.muted{color:var(--muted)}.panel{background:linear-gradient(145deg,#142238,#0e1726);border:1px solid var(--line);border-radius:18px;padding:22px;margin:16px 0;box-shadow:0 16px 45px #0003}.login{max-width:440px;margin:8vh auto}.field{display:flex;gap:9px;margin-top:16px;flex-wrap:wrap}input{flex:1;min-width:180px;background:#091321;border:1px solid var(--line);border-radius:10px;padding:14px;color:var(--text);font-size:24px;letter-spacing:.28em;text-align:center}button{border:0;border-radius:10px;padding:12px 17px;background:var(--accent);color:#06111d;font-weight:700;font-size:14px;cursor:pointer}button.secondary{background:#25364c;color:var(--text)}button.danger{background:#4a2028;color:#ffdede}button:disabled{opacity:.55;cursor:wait}.hidden{display:none!important}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.stat{background:#0b1524;border:1px solid var(--line);border-radius:13px;padding:15px}.stat strong{display:block;font-size:27px}.stat span{font-size:12px;color:var(--muted)}.sectionhead{display:flex;justify-content:space-between;align-items:center;gap:12px}h2{font-size:18px;margin:0}.item{border-top:1px solid var(--line);padding:14px 0;display:flex;align-items:center;justify-content:space-between;gap:14px}.item:first-child{border-top:0}.item small{display:block;color:var(--muted)}.photo{width:100%;max-width:220px;border-radius:10px;border:1px solid var(--line);display:block;margin-top:10px}.status{min-height:24px;color:var(--accent);margin-top:12px}.empty{padding:24px;text-align:center;color:var(--muted)}.right{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.codehint{font-size:12px;text-align:center;color:var(--muted);margin-top:10px}@media(max-width:600px){main{padding:20px 13px}.stats{grid-template-columns:1fr 1fr}.item{align-items:flex-start;flex-direction:column}.login{margin-top:5vh}.panel{padding:17px}.field button{width:100%}}
 </style>
 </head>
 <body>
 <main>
- <div class="top"><div><div class="brand">N-LINE / CONTROL CENTER</div><h1>N-LINE ADMIN</h1><div class="sub">Private session & photo management</div></div><div id="topActions" class="right hidden"><span id="userEmail" class="muted"></span><button id="logout" class="secondary">ログアウト</button></div></div>
+ <div class="top"><div><div class="brand">N-LINE / CONTROL CENTER</div><h1>N-LINE ADMIN</h1><div class="sub">Private session & photo management</div></div><div id="topActions" class="right hidden"><button id="logout" class="secondary">ログアウト</button></div></div>
  <section id="loginPanel" class="panel login">
-  <h2>管理者ログイン</h2><p class="muted">登録済み管理者メールにログインリンクを送信します。</p>
-  <div class="field"><input id="email" type="email" autocomplete="email" value="mtmt.kyo1@icloud.com" aria-label="管理者メールアドレス"><button id="sendLink">ログインリンク送信</button></div>
-  <div id="loginStatus" class="status" role="status"></div>
+  <h2>管理者ログイン</h2><p class="muted">管理者コードを入力してください。</p>
+  <form id="loginForm" class="field"><input id="code" type="password" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]{8}" placeholder="••••••••" aria-label="8桁の管理者コード" required><button id="loginButton" type="submit">ログイン</button></form>
+  <div class="codehint">8桁の数字</div><div id="loginStatus" class="status" role="status"></div>
  </section>
  <section id="dashboard" class="hidden">
   <div class="stats"><div class="stat"><strong id="sessionCount">—</strong><span>セッション数</span></div><div class="stat"><strong id="photoCount">—</strong><span>保存写真数</span></div><div class="stat"><strong id="latestDate">—</strong><span>最新記録</span></div></div>
@@ -25,79 +25,82 @@ main{width:min(1100px,100%);margin:auto;padding:28px 18px 60px}.top{display:flex
   <section class="panel"><div class="sectionhead"><h2>写真一覧</h2><span class="muted">管理者のみ閲覧可能</span></div><div id="photos" class="empty">読み込み中…</div></section>
  </section>
  <div id="globalStatus" class="status"></div>
- <p class="muted" style="font-size:12px;text-align:center;margin-top:35px">N-LINE ADMIN · Private storage · Access restricted to the allowlisted administrator</p>
+ <p class="muted" style="font-size:12px;text-align:center;margin-top:35px">N-LINE ADMIN · Private storage · Restricted administrator access</p>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const SUPABASE_URL='https://kcvaxtymwuokpzveqrms.supabase.co';
-const SUPABASE_KEY='sb_publishable_TEPTiyGCV99UeHFSYAPy0Q_uQ2eajS6';
-const ADMIN_EMAIL='mtmt.kyo1@icloud.com';
-const BUCKET='nline-private-photos';
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const API='https://kcvaxtymwuokpzveqrms.supabase.co/functions/v1/nline-admin';
+const API_KEY='sb_publishable_TEPTiyGCV99UeHFSYAPy0Q_uQ2eajS6';
 const $=id=>document.getElementById(id);
+let token=sessionStorage.getItem('nline_admin_token')||'';
+let expiresAt=Number(sessionStorage.getItem('nline_admin_expires')||0);
 const fmt=v=>new Date(v).toLocaleString('ja-JP',{dateStyle:'medium',timeStyle:'short'});
 function status(id,msg){$(id).textContent=msg||''}
 function showLogin(){ $('loginPanel').classList.remove('hidden');$('dashboard').classList.add('hidden');$('topActions').classList.add('hidden') }
-function showDashboard(user){$('loginPanel').classList.add('hidden');$('dashboard').classList.remove('hidden');$('topActions').classList.remove('hidden');$('userEmail').textContent=user.email||'';loadData()}
-async function checkUser(user){
- if(!user)return showLogin();
- if((user.email||'').toLowerCase()!==ADMIN_EMAIL)return await db.auth.signOut();
- const {data,error}=await db.from('admin_allowlist').select('email').eq('email',ADMIN_EMAIL).maybeSingle();
- if(error||!data){await db.auth.signOut();status('loginStatus','このアカウントには管理権限がありません。');return showLogin()}
- showDashboard(user)
+function showDashboard(){ $('loginPanel').classList.add('hidden');$('dashboard').classList.remove('hidden');$('topActions').classList.remove('hidden') }
+function clearAuth(){token='';expiresAt=0;sessionStorage.removeItem('nline_admin_token');sessionStorage.removeItem('nline_admin_expires');showLogin()}
+async function api(action,extra={}) {
+ const headers={'Content-Type':'application/json','apikey':API_KEY};
+ if(token) headers.Authorization='Bearer '+token;
+ const response=await fetch(API,{method:'POST',headers,body:JSON.stringify({action,...extra})});
+ const result=await response.json().catch(()=>({error:'サーバーから正しい応答がありません。'}));
+ if(!response.ok) throw new Error(result.error||'通信エラー ('+response.status+')');
+ return result;
 }
-$('sendLink').onclick=async()=>{
- const email=$('email').value.trim().toLowerCase();
- if(email!==ADMIN_EMAIL){status('loginStatus','許可されていないメールアドレスです。');return}
- $('sendLink').disabled=true;status('loginStatus','送信中…');
- const {error}=await db.auth.signInWithOtp({email,options:{emailRedirectTo:'https://nyooooooooichi.github.io/N-LINE-ASSISTANT/admin/'}});
- status('loginStatus',error?'送信できませんでした：'+error.message:'ログインリンクを送信しました。メール内のリンクをこの端末で開いてください。');
- $('sendLink').disabled=false
-};
-$('logout').onclick=async()=>{await db.auth.signOut();showLogin()};
+$('loginForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const code=$('code').value.trim();
+ if(!/^\d{8}$/.test(code)){status('loginStatus','8桁の数字を入力してください。');return}
+ $('loginButton').disabled=true;status('loginStatus','認証中…');
+ try{
+  const result=await api('login',{code});
+  token=result.token;expiresAt=Date.parse(result.expiresAt);
+  sessionStorage.setItem('nline_admin_token',token);sessionStorage.setItem('nline_admin_expires',String(expiresAt));
+  $('code').value='';showDashboard();await loadData();
+ }catch(err){status('loginStatus',err.message)}
+ finally{$('loginButton').disabled=false}
+});
+$('logout').onclick=async()=>{try{await api('logout')}catch(_){}clearAuth();status('loginStatus','ログアウトしました。')};
 $('refresh').onclick=loadData;
 async function loadData(){
- status('globalStatus','データを読み込み中…');
- const [s,p]=await Promise.all([
-  db.from('nline_sessions').select('*').order('started_at',{ascending:false}).limit(100),
-  db.from('nline_photos').select('*').order('captured_at',{ascending:false}).limit(200)
- ]);
- if(s.error||p.error){status('globalStatus','読み込みエラー：'+(s.error||p.error).message);return}
- $('sessionCount').textContent=s.data.length;$('photoCount').textContent=p.data.length;
- $('latestDate').textContent=p.data[0]?new Date(p.data[0].captured_at).toLocaleDateString('ja-JP'):'—';
- $('sessions').innerHTML=s.data.length?'':'<div class="empty">セッション記録はまだありません。</div>';
- for(const x of s.data){
-  const el=document.createElement('div');el.className='item';
-  const info=document.createElement('div');info.innerHTML='<b></b><small></small>';
-  info.querySelector('b').textContent=x.participant_label||'参加者（未設定）';
-  info.querySelector('small').textContent=fmt(x.started_at)+(x.ended_at?' ～ '+fmt(x.ended_at):' · 実行中/終了時刻なし');
-  const right=document.createElement('div');right.className='right';
-  const del=document.createElement('button');del.className='danger';del.textContent='記録削除';del.onclick=()=>deleteSession(x.id);
-  right.append(del);el.append(info,right);$('sessions').append(el)
- }
- $('photos').innerHTML=p.data.length?'':'<div class="empty">写真はまだ保存されていません。</div>';
- for(const x of p.data){
-  const el=document.createElement('div');el.className='item';const info=document.createElement('div');
-  const title=document.createElement('b');title.textContent=fmt(x.captured_at);info.append(title);
-  const path=document.createElement('small');path.textContent=x.storage_path;info.append(path);
-  const {data:signed,error}=await db.storage.from(BUCKET).createSignedUrl(x.storage_path,120);
-  if(!error&&signed?.signedUrl){const img=document.createElement('img');img.className='photo';img.src=signed.signedUrl;img.alt='保存された写真';info.append(img)}
-  const del=document.createElement('button');del.className='danger';del.textContent='写真削除';del.onclick=()=>deletePhoto(x.id,x.storage_path);
-  el.append(info,del);$('photos').append(el)
- }
- status('globalStatus','')
+ status('globalStatus','データを読み込み中…');$('refresh').disabled=true;
+ try{
+  const result=await api('data');const sessions=result.sessions||[],photos=result.photos||[];
+  $('sessionCount').textContent=sessions.length;$('photoCount').textContent=photos.length;
+  $('latestDate').textContent=photos[0]?new Date(photos[0].captured_at).toLocaleDateString('ja-JP'):'—';
+  $('sessions').replaceChildren();
+  if(!sessions.length)$('sessions').innerHTML='<div class="empty">セッション記録はまだありません。</div>';
+  for(const x of sessions){
+   const el=document.createElement('div');el.className='item';const info=document.createElement('div');
+   const name=document.createElement('b');name.textContent=x.participant_label||'参加者（未設定）';
+   const detail=document.createElement('small');detail.textContent=fmt(x.started_at)+(x.ended_at?' ～ '+fmt(x.ended_at):' · 実行中/終了時刻なし');
+   info.append(name,detail);const del=document.createElement('button');del.className='danger';del.textContent='記録削除';del.onclick=()=>deleteSession(x.id);el.append(info,del);$('sessions').append(el);
+  }
+  $('photos').replaceChildren();
+  if(!photos.length)$('photos').innerHTML='<div class="empty">写真はまだ保存されていません。</div>';
+  for(const x of photos){
+   const el=document.createElement('div');el.className='item';const info=document.createElement('div');
+   const title=document.createElement('b');title.textContent=fmt(x.captured_at);info.append(title);
+   const path=document.createElement('small');path.textContent=x.storage_path;info.append(path);
+   if(x.signedUrl){const img=document.createElement('img');img.className='photo';img.src=x.signedUrl;img.alt='保存された写真';info.append(img)}
+   const del=document.createElement('button');del.className='danger';del.textContent='写真削除';del.onclick=()=>deletePhoto(x.id);el.append(info,del);$('photos').append(el);
+  }
+  status('globalStatus','');
+ }catch(err){status('globalStatus',err.message);if(/ログイン期限|Unauthorized/i.test(err.message))clearAuth()}
+ finally{$('refresh').disabled=false}
 }
-async function deletePhoto(id,path){
+async function deletePhoto(id){
  if(!confirm('この写真を完全に削除しますか？'))return;
- const a=await db.storage.from(BUCKET).remove([path]);if(a.error){status('globalStatus',a.error.message);return}
- const b=await db.from('nline_photos').delete().eq('id',id);if(b.error){status('globalStatus',b.error.message);return}loadData()
+ try{await api('delete_photo',{id});await loadData()}catch(err){status('globalStatus',err.message)}
 }
 async function deleteSession(id){
- if(!confirm('このセッション記録と関連写真情報を削除しますか？'))return;
- const {error}=await db.from('nline_sessions').delete().eq('id',id);if(error){status('globalStatus',error.message);return}loadData()
+ if(!confirm('このセッション記録と関連写真を削除しますか？'))return;
+ try{await api('delete_session',{id});await loadData()}catch(err){status('globalStatus',err.message)}
 }
-db.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>checkUser(session?.user||null),0)});
-db.auth.getSession().then(({data})=>checkUser(data.session?.user||null));
+(async()=>{
+ if(token&&expiresAt>Date.now()){
+  try{showDashboard();await loadData()}catch(_){clearAuth()}
+ }else{clearAuth()}
+})();
 </script>
 </body>
 </html>
