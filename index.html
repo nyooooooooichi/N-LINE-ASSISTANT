@@ -23,24 +23,9 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
 
 .update-banner{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:15;display:none;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid #52769c;border-radius:15px;background:linear-gradient(120deg,#172b43f5,#0c192af5);box-shadow:0 12px 40px #0009;backdrop-filter:blur(12px)}
 .update-banner.show{display:flex}.update-banner span{font-size:13px;font-weight:700;color:#eaf4ff}.update-banner button{padding:11px 17px;white-space:nowrap;background:linear-gradient(135deg,#7cc4ff,#438ef0);color:#071426}
-.install-prompt{position:fixed;inset:0;z-index:20;display:none;place-items:center;padding:22px;background:#030812df;backdrop-filter:blur(9px)}
-.install-prompt.show{display:grid}.install-box{width:min(100%,430px);padding:25px;border:1px solid #38516f;border-radius:22px;background:linear-gradient(155deg,#172941,#0b1525);box-shadow:0 25px 90px #000b}
-.install-box h2{margin:0 0 12px;font-size:20px}.install-box p{color:#c5d5e9;font-size:14px;line-height:1.7;margin:8px 0}.install-box .install-step{padding:12px;margin:12px 0;border-radius:13px;background:#0a1423;border:1px solid #2a405d}.install-box button{width:100%;margin-top:12px}
 </style>
 </head>
 <body>
-<div class="install-prompt" id="installPrompt" role="alertdialog" aria-modal="true" aria-labelledby="installTitle">
- <div class="install-box">
-  <h2 id="installTitle">ホーム画面に追加してください</h2>
-  <p>N-LINE ASSISTANTをバックグラウンド通知でも使うには、ホーム画面への追加が必要です。</p>
-  <div class="install-step">
-   <p><b>①</b> Safariの共有ボタン <b>□↑</b> をタップ</p>
-   <p><b>②</b>「ホーム画面に追加」を選択</p>
-   <p><b>③</b> 追加後、ホーム画面のN-LINE ASSISTANTアイコンから開いてください。</p>
-  </div>
-</div>
-</div>
-
 <main>
 <header><div class="brand">N<b>·</b>LINE ASSISTANT</div><div class="status" id="status">READY</div></header>
 <section class="card">
@@ -58,11 +43,6 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
   <button class="secondary" id="reset">RESET</button>
  </div>
  <button class="secondary" id="testSound" style="width:100%;margin-top:10px">▶ テスト：通知音・音声を確認</button>
- <div class="settings" style="justify-content:flex-start">
-  <label class="toggle"><input type="checkbox" id="backgroundPush"> Bで映画を見る（バックグラウンド通知）</label>
- </div>
- <button class="secondary" id="pushPermission" style="width:100%;margin-top:10px">通知を許可する</button>
- <p id="pushPermissionStatus" style="margin:8px 2px 0;color:var(--muted);font-size:12px">バックグラウンド通知を使う場合は、先に通知を許可してください。</p>
  <div class="settings">
   <label class="toggle"><input type="checkbox" id="voice" checked> 音声通知 ON</label>
   <label class="toggle"><input type="checkbox" id="sound" checked> 通知音 ON</label>
@@ -78,19 +58,7 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
 <script>
 (() => {
  const TOTAL=50*60, PERIOD=120, ALERT_AT=115, CYCLES=25;
- const PUSH_API='https://n-line-assistant-voice-api.onrender.com';
- const PUSH_SESSION_ID='nline-'+(crypto.randomUUID?crypto.randomUUID():Date.now());
- let pushSubscription=null,pushEnabled=false;
  const $=id=>document.getElementById(id);
- const isStandalone=()=>window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
- function updateInstallPrompt(){
-  const needsInstall=!isStandalone();
-  $('installPrompt').classList.toggle('show',needsInstall);
-  $('main').inert=needsInstall;
-  document.body.style.overflow=needsInstall?'hidden':'';
- }
- updateInstallPrompt();
- window.addEventListener('pageshow',updateInstallPrompt);
 
  // Update detection is isolated so an update-check failure cannot disable app controls.
  let updateRegistration=null,refreshingForUpdate=false;
@@ -220,82 +188,19 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
    if(pos>=ALERT_AT && announcedCycle!==cycle && cycle<CYCLES){announcedCycle=cycle;announce();$('notice').classList.add('warn');$('noticeText').textContent='もう少しでカメラです。';}
    render();raf=requestAnimationFrame(tick);
  }
- async function ensurePushSubscription(){
-   if(!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window))throw Error('この端末はWeb Pushに対応していません。');
-   if(!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone)throw Error('ホーム画面に追加したアイコンから開いてください。');
-   const permission=Notification.permission;if(permission!=='granted')throw Error('先に「通知を許可する」ボタンを押してください。');
-   const reg=await navigator.serviceWorker.register('./sw.js');
-   const kr=await fetch(PUSH_API+'/api/push/public-key');if(!kr.ok)throw Error('通知サーバーに接続できません。');
-   const kd=await kr.json();const key=Uint8Array.from(atob(kd.publicKey.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
-   let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});pushSubscription=sub;
-   const saved=await fetch(PUSH_API+'/api/push/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({subscription:sub})});if(!saved.ok)throw Error('通知登録を保存できませんでした。');
- }
- function requestPushPermission(){
-  const status=$('pushPermissionStatus'),button=$('pushPermission');
-  if(!('Notification'in window)){
-   status.textContent='この端末はWeb通知に対応していません。';
-   return;
-  }
-  if(!isStandalone()){
-   status.textContent='ホーム画面に追加したアイコンから開いてください。';
-   return;
-  }
-  if(Notification.permission==='denied'){
-   status.textContent='通知がブロックされています。iPhoneの「設定」から通知を許可してください。';
-   return;
-  }
-  if(Notification.permission==='granted'){
-   status.textContent='通知は許可済みです。バックグラウンド通知を使えます。';
-   button.textContent='通知は許可済み';
-   return;
-  }
-  // Keep the permission request directly inside the tap handler.
-  button.disabled=true;
-  status.textContent='iPhoneの通知許可を確認しています…';
-  try{
-   const result=Notification.requestPermission();
-   if(result && typeof result.then==='function'){
-    result.then(permission=>{
-     if(permission==='granted'){
-      status.textContent='通知は許可済みです。バックグラウンド通知を使えます。';
-      button.textContent='通知は許可済み';
-     }else if(permission==='denied'){
-      status.textContent='通知が拒否されました。iPhoneの「設定」から許可してください。';
-     }else{
-      status.textContent='通知はまだ許可されていません。もう一度ボタンを押してください。';
-     }
-    }).catch(()=>{
-     status.textContent='通知許可画面を開けませんでした。ホーム画面のアイコンから開いているか確認してください。';
-    }).finally(()=>{button.disabled=false;});
-   }else{
-    button.disabled=false;
-    status.textContent='この環境では通知許可を取得できません。iOS 16.4以降のホーム画面アプリでお試しください。';
-   }
-  }catch(e){
-   button.disabled=false;
-   status.textContent='通知許可画面を開けませんでした。iOS 16.4以降のホーム画面アプリでお試しください。';
-  }
- }
- async function scheduleBackgroundPush(elapsed){
-   await ensurePushSubscription();const startAt=Date.now()+1500;
-   const r=await fetch(PUSH_API+'/api/push/schedule',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:PUSH_SESSION_ID,subscription:pushSubscription,endpoint:pushSubscription.endpoint,elapsed,startAt})});
-   if(!r.ok)throw Error('通知スケジュールを登録できませんでした。');pushEnabled=true;
- }
- async function cancelBackgroundPush(){if(!pushEnabled)return;try{await fetch(PUSH_API+'/api/push/cancel',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:PUSH_SESSION_ID})});}catch(e){}pushEnabled=false;}
  async function acquireWake(){try{if('wakeLock'in navigator)wakeLock=await navigator.wakeLock.request('screen')}catch(e){}}
  function releaseWake(){if(wakeLock){wakeLock.release().catch(()=>{});wakeLock=null}}
- async function startPause(){
-   if(running){elapsedBefore+=(performance.now()-startedAt)/1000;running=false;cancelAnimationFrame(raf);releaseWake();await cancelBackgroundPush();render();return;}
+ function startPause(){
+   if(running){elapsedBefore+=(performance.now()-startedAt)/1000;running=false;cancelAnimationFrame(raf);releaseWake();render();return;}
    if(ended||elapsedBefore>=TOTAL){elapsedBefore=0;announcedCycle=-1;ended=false;$('total').classList.remove('complete');}
-   if($('backgroundPush').checked){$('start').disabled=true;try{await scheduleBackgroundPush(elapsedBefore);}catch(e){$('noticeText').textContent=e.message||'通知を開始できませんでした。';$('start').disabled=false;return;}$('start').disabled=false;}else{pushEnabled=false;}
-   // Unlock Web Audio from the START tap so later timed chimes can play on iPhone.
+   // Start audio while the tap is still active, then keep the screen awake when supported.
    unlockAudio();
-   if(!pushEnabled&&$('voice').checked&&'speechSynthesis'in window){const u=new SpeechSynthesisUtterance('');u.volume=0;speechSynthesis.speak(u);}
    running=true;startedAt=performance.now();acquireWake();render();raf=requestAnimationFrame(tick);
  }
- async function reset(){running=false;await cancelBackgroundPush();ended=false;elapsedBefore=0;announcedCycle=-1;cancelAnimationFrame(raf);releaseWake();if('speechSynthesis'in window)speechSynthesis.cancel();$('total').classList.remove('complete');$('notice').classList.remove('warn');$('noticeText').textContent='スタートを押すと50分のカウントを開始します。';render();}
- $('start').addEventListener('click',startPause);$('reset').addEventListener('click',reset);$('testSound').addEventListener('click',testSound);$('pushPermission').addEventListener('click',requestPushPermission);
- if('Notification'in window&&Notification.permission==='granted'){$('pushPermission').textContent='通知は許可済み';$('pushPermissionStatus').textContent='この端末では通知が許可されています。';}
+ function reset(){running=false;ended=false;elapsedBefore=0;announcedCycle=-1;cancelAnimationFrame(raf);releaseWake();if('speechSynthesis'in window)speechSynthesis.cancel();$('total').classList.remove('complete');$('notice').classList.remove('warn');$('noticeText').textContent='スタートを押すと50分のカウントを開始します。';render();}
+ $('start').addEventListener('click',startPause);
+ $('reset').addEventListener('click',reset);
+ $('testSound').addEventListener('click',testSound);
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&running){render();}});
  render();
 })();
