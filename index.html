@@ -61,7 +61,9 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
 </main>
 <script>
 (() => {
- const TOTAL=50*60, PERIOD=120, ALERT_AT=115, CYCLES=25;\n const VOICE_API='https://n-line-assistant-voice-api.onrender.com';\n let sharedVoiceBlob=null;
+ const TOTAL=50*60, PERIOD=120, ALERT_AT=115, CYCLES=25;
+ const VOICE_API='https://n-line-assistant-voice-api.onrender.com';
+ let sharedVoiceBlob=null;
  const $=id=>document.getElementById(id);
  let running=false, ended=false, startedAt=0, elapsedBefore=0, raf=0, announcedCycle=-1, wakeLock=null;
  const fmt=s=>{s=Math.max(0,Math.ceil(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
