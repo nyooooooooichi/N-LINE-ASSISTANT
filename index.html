@@ -94,28 +94,39 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
 
  let updateRegistration=null,refreshingForUpdate=false;
  function showUpdateBanner(){ $('updateBanner').classList.add('show'); }
+ function watchInstallingWorker(worker,hadController){
+   if(!worker)return;
+   const check=()=>{
+     if(worker.state==='installed' && hadController)showUpdateBanner();
+   };
+   worker.addEventListener('statechange',check);
+   check();
+ }
  async function checkForAppUpdate(){
    if(!('serviceWorker' in navigator))return;
+   const hadController=!!navigator.serviceWorker.controller;
    try{
-     updateRegistration=await navigator.serviceWorker.register('./sw.js');
-     if(updateRegistration.waiting && navigator.serviceWorker.controller)showUpdateBanner();
+     updateRegistration=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
+     if(updateRegistration.waiting)showUpdateBanner();
+     watchInstallingWorker(updateRegistration.installing,hadController);
      updateRegistration.addEventListener('updatefound',()=>{
-       const installing=updateRegistration.installing;
-       if(!installing)return;
-       installing.addEventListener('statechange',()=>{
-         if(installing.state==='installed' && navigator.serviceWorker.controller)showUpdateBanner();
-       });
+       watchInstallingWorker(updateRegistration.installing,hadController);
      });
      await updateRegistration.update();
-   }catch(e){}
+     if(updateRegistration.waiting)showUpdateBanner();
+     watchInstallingWorker(updateRegistration.installing,hadController);
+   }catch(e){/* Update checks may fail while offline. */}
  }
  navigator.serviceWorker?.addEventListener('controllerchange',()=>{
    if(refreshingForUpdate)window.location.reload();
  });
  $('refreshUpdate').addEventListener('click',()=>{
-   if(!updateRegistration?.waiting){window.location.reload();return;}
    refreshingForUpdate=true;
-   updateRegistration.waiting.postMessage({type:'SKIP_WAITING'});
+   if(updateRegistration?.waiting){
+     updateRegistration.waiting.postMessage({type:'SKIP_WAITING'});
+   }else{
+     window.location.reload();
+   }
  });
  checkForAppUpdate();
  document.addEventListener('visibilitychange',()=>{
