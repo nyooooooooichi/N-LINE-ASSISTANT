@@ -21,6 +21,8 @@ main{width:min(100%,560px)}header{display:flex;justify-content:space-between;ali
 footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15px 8px 0}.complete{color:var(--green)}
 @media(max-width:390px){body{padding:14px}.card{padding:19px}.stat strong{font-size:22px}}
 
+.update-banner{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:15;display:none;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid #52769c;border-radius:15px;background:linear-gradient(120deg,#172b43f5,#0c192af5);box-shadow:0 12px 40px #0009;backdrop-filter:blur(12px)}
+.update-banner.show{display:flex}.update-banner span{font-size:13px;font-weight:700;color:#eaf4ff}.update-banner button{padding:11px 17px;white-space:nowrap;background:linear-gradient(135deg,#7cc4ff,#438ef0);color:#071426}
 .install-prompt{position:fixed;inset:0;z-index:20;display:none;place-items:center;padding:22px;background:#030812df;backdrop-filter:blur(9px)}
 .install-prompt.show{display:grid}.install-box{width:min(100%,430px);padding:25px;border:1px solid #38516f;border-radius:22px;background:linear-gradient(155deg,#172941,#0b1525);box-shadow:0 25px 90px #000b}
 .install-box h2{margin:0 0 12px;font-size:20px}.install-box p{color:#c5d5e9;font-size:14px;line-height:1.7;margin:8px 0}.install-box .install-step{padding:12px;margin:12px 0;border-radius:13px;background:#0a1423;border:1px solid #2a405d}.install-box button{width:100%;margin-top:12px}
@@ -68,6 +70,10 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
 
 </section>
 <footer>通知はこのページを開いている間に動作します。端末の消音設定・ブラウザの制限により音声が再生されない場合があります。<br>本人確認・撮影は教習所の案内に従って行ってください。</footer>
+<div class="update-banner" id="updateBanner" role="status" aria-live="polite">
+ <span>更新があります。</span>
+ <button id="refreshUpdate" type="button">リフレッシュ</button>
+</div>
 </main>
 <script>
 (() => {
@@ -85,6 +91,36 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
  }
  updateInstallPrompt();
  window.addEventListener('pageshow',updateInstallPrompt);
+
+ let updateRegistration=null,refreshingForUpdate=false;
+ function showUpdateBanner(){ $('updateBanner').classList.add('show'); }
+ async function checkForAppUpdate(){
+   if(!('serviceWorker' in navigator))return;
+   try{
+     updateRegistration=await navigator.serviceWorker.register('./sw.js');
+     if(updateRegistration.waiting && navigator.serviceWorker.controller)showUpdateBanner();
+     updateRegistration.addEventListener('updatefound',()=>{
+       const installing=updateRegistration.installing;
+       if(!installing)return;
+       installing.addEventListener('statechange',()=>{
+         if(installing.state==='installed' && navigator.serviceWorker.controller)showUpdateBanner();
+       });
+     });
+     await updateRegistration.update();
+   }catch(e){}
+ }
+ navigator.serviceWorker?.addEventListener('controllerchange',()=>{
+   if(refreshingForUpdate)window.location.reload();
+ });
+ $('refreshUpdate').addEventListener('click',()=>{
+   if(!updateRegistration?.waiting){window.location.reload();return;}
+   refreshingForUpdate=true;
+   updateRegistration.waiting.postMessage({type:'SKIP_WAITING'});
+ });
+ checkForAppUpdate();
+ document.addEventListener('visibilitychange',()=>{
+   if(document.visibilityState==='visible')checkForAppUpdate();
+ });
  window.matchMedia('(display-mode: standalone)').addEventListener?.('change',updateInstallPrompt);
 
  let running=false, ended=false, startedAt=0, elapsedBefore=0, raf=0, announcedCycle=-1, wakeLock=null;
