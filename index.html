@@ -103,24 +103,31 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
    speechSynthesis.speak(u);
    return true;
  }
- function playAlertChime(){
+ let audioContext=null;
+ function unlockAudio(){
    try{
      const C=window.AudioContext||window.webkitAudioContext;
-     if(!C)return false;
-     const c=new C();
-     if(c.state==='suspended')c.resume();
+     if(!C)return Promise.resolve(false);
+     if(!audioContext||audioContext.state==='closed')audioContext=new C();
+     return audioContext.state==='suspended'?audioContext.resume().then(()=>true):Promise.resolve(true);
+   }catch(e){return Promise.resolve(false);}
+ }
+ async function playAlertChime(){
+   try{
+     const ready=await unlockAudio();
+     if(!ready||!audioContext)return false;
+     const c=audioContext;
      // A clear, slightly louder three-note chime before the spoken reminder.
      [740,988,1245].forEach((freq,i)=>{
-       const at=c.currentTime+i*.17;
+       const at=c.currentTime+i*.19;
        const o=c.createOscillator(),g=c.createGain();
        o.type='sine';o.frequency.setValueAtTime(freq,at);
        g.gain.setValueAtTime(.0001,at);
-       g.gain.exponentialRampToValueAtTime(.24,at+.025);
-       g.gain.exponentialRampToValueAtTime(.0001,at+.23);
+       g.gain.exponentialRampToValueAtTime(.28,at+.025);
+       g.gain.exponentialRampToValueAtTime(.0001,at+.29);
        o.connect(g);g.connect(c.destination);
-       o.start(at);o.stop(at+.25);
+       o.start(at);o.stop(at+.31);
      });
-     setTimeout(()=>c.close().catch(()=>{}),1100);
      return true;
    }catch(e){return false;}
  }
@@ -135,10 +142,11 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
  }
  function testSound(){
    const soundOn=$('sound').checked,voiceOn=$('voice').checked;
+   // Both audio systems are started directly from the user's tap (important on iPhone).
    if(soundOn)playAlertChime();
-   if(voiceOn)setTimeout(()=>announceVoice(),soundOn?700:0);
+   if(voiceOn)announceVoice();
    if(!soundOn&&!voiceOn)$('noticeText').textContent='音声通知と通知音が両方OFFです。設定をONにしてください。';
-   else $('noticeText').textContent='チャイムの後に登録した声（未登録の場合は読み上げ音声）を再生します。';
+   else $('noticeText').textContent='テスト再生中です。音量と消音モードを確認してください。';
  }
  function render(){
    const elapsed=Math.min(TOTAL,elapsedBefore+(running?(performance.now()-startedAt)/1000:0));
@@ -194,6 +202,8 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
    if(running){elapsedBefore+=(performance.now()-startedAt)/1000;running=false;cancelAnimationFrame(raf);releaseWake();await cancelBackgroundPush();render();return;}
    if(ended||elapsedBefore>=TOTAL){elapsedBefore=0;announcedCycle=-1;ended=false;$('total').classList.remove('complete');}
    if($('backgroundPush').checked){$('start').disabled=true;try{await scheduleBackgroundPush(elapsedBefore);}catch(e){$('noticeText').textContent=e.message||'通知を開始できませんでした。';$('start').disabled=false;return;}$('start').disabled=false;}else{pushEnabled=false;}
+   // Unlock Web Audio from the START tap so later timed chimes can play on iPhone.
+   unlockAudio();
    if(!pushEnabled&&$('voice').checked&&'speechSynthesis'in window){const u=new SpeechSynthesisUtterance('');u.volume=0;speechSynthesis.speak(u);}
    running=true;startedAt=performance.now();acquireWake();render();raf=requestAnimationFrame(tick);
  }
