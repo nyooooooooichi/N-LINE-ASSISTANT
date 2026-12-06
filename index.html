@@ -53,8 +53,8 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
    <button class="secondary" id="previewVoice" disabled>▶ 声を確認</button>
    <button class="secondary" id="deleteVoice" disabled>削除</button>
   </div>
-  <button class="primary" id="shareVoice" disabled style="width:100%;margin-top:9px">☁ 全員にこの声を公開</button>
-  <div style="font-size:11px;color:#71839d;line-height:1.5;margin-top:9px">マイクへのアクセスを許可し、「もう少しでカメラです。」と話してください。録音データは外部へ送信しません。</div>
+  <button class="primary" id="downloadVoice" disabled style="width:100%;margin-top:9px">⬇ 録音音声を保存して共有用に送る</button>
+  <div style="font-size:11px;color:#71839d;line-height:1.5;margin-top:9px">録音した音声をファイルとして保存できます。共有音声はサイトに組み込み、全利用者に同じ声を流します。</div>
  </div>
 </section>
 <footer>通知はこのページを開いている間に動作します。端末の消音設定・ブラウザの制限により音声が再生されない場合があります。<br>本人確認・撮影は教習所の案内に従って行ってください。</footer>
@@ -62,7 +62,7 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
 <script>
 (() => {
  const TOTAL=50*60, PERIOD=120, ALERT_AT=115, CYCLES=25;
- const VOICE_API='https://n-line-assistant-voice-api.onrender.com';
+ const SHARED_VOICE_URL='./assets/voice-reminder.webm';
  let sharedVoiceBlob=null;
  const $=id=>document.getElementById(id);
  let running=false, ended=false, startedAt=0, elapsedBefore=0, raf=0, announcedCycle=-1, wakeLock=null;
@@ -137,34 +137,29 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
  }
  async function loadSharedVoice(){
    try{
-     const response=await fetch(VOICE_API+'/api/voice',{cache:'no-store'});
-     if(!response.ok)throw new Error('共有音声はまだ登録されていません');
-     sharedVoiceBlob=await response.blob();
-     if(!sharedVoiceBlob.size)throw new Error('共有音声が空です');
-     return true;
+     const response=await fetch(SHARED_VOICE_URL,{cache:'no-store'});
+     if(!response.ok)throw new Error('共有音声は未登録');
+     const blob=await response.blob();
+     if(!blob.size)throw new Error('共有音声が空です');
+     sharedVoiceBlob=blob;return true;
    }catch(e){sharedVoiceBlob=null;return false;}
  }
- async function shareSavedVoice(){
+ async function downloadSavedVoice(){
    try{
      const blob=await loadVoice();
-     if(!blob){$('voiceStatus').textContent='先に自分の声を録音してください。';return;}
-     const key=prompt('共有音声の公開キーを入力してください（管理者のみ）');
-     if(!key)return;
-     $('voiceStatus').textContent='共有サーバーへアップロード中です…';
-     const response=await fetch(VOICE_API+'/api/voice',{
-       method:'POST',headers:{'Content-Type':blob.type||'audio/webm','X-Voice-Key':key},body:blob
-     });
-     const result=await response.json().catch(()=>({}));
-     if(!response.ok)throw new Error(result.error||'アップロードに失敗しました');
-     await loadSharedVoice();
-     $('voiceStatus').textContent='公開完了。これから全利用者にボスの声が流れます。';
-   }catch(e){$('voiceStatus').textContent='公開できませんでした: '+e.message;}
+     if(!blob){$('voiceStatus').textContent='先に録音してください。';return;}
+     const ext=(blob.type||'').includes('mp4')?'m4a':'webm';
+     const url=URL.createObjectURL(blob),a=document.createElement('a');
+     a.href=url;a.download='nline-voice-reminder.'+ext;document.body.appendChild(a);a.click();a.remove();
+     setTimeout(()=>URL.revokeObjectURL(url),1500);
+     $('voiceStatus').textContent='録音ファイルを保存しました。このファイルを共有音声としてサイトに組み込みます。';
+   }catch(e){$('voiceStatus').textContent='保存できませんでした: '+e.message;}
  }
  async function refreshVoiceUI(){
    try{
      const blob=await loadVoice(),has=!!blob;
      $('voiceStatus').textContent=has?'ボスの声を登録済みです。通知ではこの録音を再生します。':'自分の声は未登録です。録音した音声はこのブラウザ内に保存されます。';
-     $('previewVoice').disabled=!has;$('deleteVoice').disabled=!has;$('shareVoice').disabled=!has;
+     $('previewVoice').disabled=!has;$('deleteVoice').disabled=!has;$('downloadVoice').disabled=!has;
      if(recordedVoiceUrl){URL.revokeObjectURL(recordedVoiceUrl);recordedVoiceUrl=null;}
      if(has)recordedVoiceUrl=URL.createObjectURL(blob);
    }catch(e){$('voiceStatus').textContent='音声保存を利用できません: '+e.message;}
@@ -179,6 +174,11 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
  }
  async function announceVoice(){
    if(!$('voice').checked)return;
+   if(await loadSharedVoice()){
+     const url=URL.createObjectURL(sharedVoiceBlob),audio=new Audio(url);
+     audio.onended=()=>URL.revokeObjectURL(url);audio.onerror=()=>URL.revokeObjectURL(url);
+     try{await audio.play();return;}catch(e){URL.revokeObjectURL(url);}
+   }
    const played=await playSavedVoice();
    if(!played)speakReminder();
  }
@@ -220,19 +220,11 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
  function stopVoiceRecording(){if(recorder&&recorder.state==='recording')recorder.stop();}
 
  function testSound(){
-   const soundOn=$('sound').checked;
-   const voiceOn=$('voice').checked && 'speechSynthesis' in window;
+   const soundOn=$('sound').checked,voiceOn=$('voice').checked;
    if(soundOn)playAlertChime();
-   if(voiceOn)setTimeout(()=>speakReminder(),soundOn?700:0);
-   if(!soundOn && !voiceOn){
-     $('noticeText').textContent='音声通知と通知音が両方OFFです。設定をONにしてください。';
-   }else if(voiceOn && soundOn){
-     $('noticeText').textContent='チャイムの後に「もう少しでカメラです。」と読み上げます。';
-   }else if(soundOn){
-     $('noticeText').textContent='3音チャイムをテスト中です。';
-   }else{
-     $('noticeText').textContent='「もう少しでカメラです。」音声をテスト中です。';
-   }
+   if(voiceOn)setTimeout(()=>announceVoice(),soundOn?700:0);
+   if(!soundOn&&!voiceOn)$('noticeText').textContent='音声通知と通知音が両方OFFです。設定をONにしてください。';
+   else $('noticeText').textContent='チャイムの後に登録済みの音声を再生します。';
  }
  function render(){
    const elapsed=Math.min(TOTAL,elapsedBefore+(running?(performance.now()-startedAt)/1000:0));
@@ -276,7 +268,7 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
    running=true;startedAt=performance.now();acquireWake();render();raf=requestAnimationFrame(tick);
  }
  function reset(){running=false;ended=false;elapsedBefore=0;announcedCycle=-1;cancelAnimationFrame(raf);releaseWake();if('speechSynthesis'in window)speechSynthesis.cancel();$('total').classList.remove('complete');$('notice').classList.remove('warn');$('noticeText').textContent='スタートを押すと50分のカウントを開始します。';render();}
- $('start').addEventListener('click',startPause);$('reset').addEventListener('click',reset);$('testSound').addEventListener('click',testSound);$('recordVoice').addEventListener('click',startVoiceRecording);$('stopVoice').addEventListener('click',stopVoiceRecording);$('previewVoice').addEventListener('click',async()=>{if(!(await playSavedVoice()))$('voiceStatus').textContent='録音音声を再生できませんでした。';});$('deleteVoice').addEventListener('click',async()=>{await deleteVoice();await refreshVoiceUI();});$('shareVoice').addEventListener('click',shareSavedVoice);
+ $('start').addEventListener('click',startPause);$('reset').addEventListener('click',reset);$('testSound').addEventListener('click',testSound);$('recordVoice').addEventListener('click',startVoiceRecording);$('stopVoice').addEventListener('click',stopVoiceRecording);$('previewVoice').addEventListener('click',async()=>{if(!(await playSavedVoice()))$('voiceStatus').textContent='録音音声を再生できませんでした。';});$('deleteVoice').addEventListener('click',async()=>{await deleteVoice();await refreshVoiceUI();});$('downloadVoice').addEventListener('click',downloadSavedVoice);
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&running){render();}});
  refreshVoiceUI();
  render();
