@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#09111f">
+<meta name="theme-color" content="#09111f">\n<link rel="manifest" href="./manifest.webmanifest">
 <title>N-LINE ASSISTANT</title>
 <style>
 :root{color-scheme:dark;--bg:#080e19;--panel:#111c2d;--panel2:#0d1727;--line:#263750;--muted:#91a3bd;--text:#eff6ff;--blue:#79baff;--green:#5be0a2;--amber:#ffc66e}
@@ -38,7 +38,7 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
   <button class="secondary" id="reset">RESET</button>
  </div>
  <button class="secondary" id="testSound" style="width:100%;margin-top:10px">▶ テスト：通知音・音声を確認</button>
- <div class="settings">
+ <div class="settings" style="justify-content:flex-start">\n  <label class="toggle"><input type="checkbox" id="backgroundPush"> Bで映画を見る（バックグラウンド通知）</label>\n </div>\n <div class="settings">
   <label class="toggle"><input type="checkbox" id="voice" checked> 音声通知 ON</label>
   <label class="toggle"><input type="checkbox" id="sound" checked> 通知音 ON</label>
  </div>
@@ -48,7 +48,7 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
 </main>
 <script>
 (() => {
- const TOTAL=50*60, PERIOD=120, ALERT_AT=115, CYCLES=25;
+ const TOTAL=50*60, PERIOD=120, ALERT_AT=115, CYCLES=25;\n const PUSH_API='https://n-line-assistant-voice-api.onrender.com';\n const PUSH_SESSION_ID='nline-'+(crypto.randomUUID?crypto.randomUUID():Date.now());\n let pushSubscription=null,pushEnabled=false;
  const $=id=>document.getElementById(id);
  let running=false, ended=false, startedAt=0, elapsedBefore=0, raf=0, announcedCycle=-1, wakeLock=null;
  const fmt=s=>{s=Math.max(0,Math.ceil(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
@@ -137,16 +137,32 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
    if(pos>=ALERT_AT && announcedCycle!==cycle && cycle<CYCLES){announcedCycle=cycle;announce();$('notice').classList.add('warn');$('noticeText').textContent='もう少しでカメラです。';}
    render();raf=requestAnimationFrame(tick);
  }
+ async function ensurePushSubscription(){
+   if(!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window))throw Error('この端末はWeb Pushに対応していません。');
+   if(!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone)throw Error('ホーム画面に追加したアイコンから開いてください。');
+   let permission=Notification.permission;if(permission==='default')permission=await Notification.requestPermission();if(permission!=='granted')throw Error('通知が許可されていません。');
+   const reg=await navigator.serviceWorker.register('./sw.js');
+   const kr=await fetch(PUSH_API+'/api/push/public-key');if(!kr.ok)throw Error('通知サーバーに接続できません。');
+   const kd=await kr.json();const key=Uint8Array.from(atob(kd.publicKey.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+   let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});pushSubscription=sub;
+   const saved=await fetch(PUSH_API+'/api/push/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({subscription:sub})});if(!saved.ok)throw Error('通知登録を保存できませんでした。');
+ }
+ async function scheduleBackgroundPush(elapsed){
+   await ensurePushSubscription();const startAt=Date.now()+1500;
+   const r=await fetch(PUSH_API+'/api/push/schedule',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:PUSH_SESSION_ID,subscription:pushSubscription,endpoint:pushSubscription.endpoint,elapsed,startAt})});
+   if(!r.ok)throw Error('通知スケジュールを登録できませんでした。');pushEnabled=true;
+ }
+ async function cancelBackgroundPush(){if(!pushEnabled)return;try{await fetch(PUSH_API+'/api/push/cancel',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:PUSH_SESSION_ID})});}catch(e){}pushEnabled=false;}
  async function acquireWake(){try{if('wakeLock'in navigator)wakeLock=await navigator.wakeLock.request('screen')}catch(e){}}
  function releaseWake(){if(wakeLock){wakeLock.release().catch(()=>{});wakeLock=null}}
- function startPause(){
-   if(running){elapsedBefore+= (performance.now()-startedAt)/1000;running=false;cancelAnimationFrame(raf);releaseWake();render();return;}
-   if(ended || elapsedBefore>=TOTAL){elapsedBefore=0;announcedCycle=-1;ended=false;$('total').classList.remove('complete');}
-   // Unlock speech/audio on the user's tap.
-   if($('voice').checked && 'speechSynthesis'in window){const u=new SpeechSynthesisUtterance('');u.volume=0;speechSynthesis.speak(u);}
+ async function startPause(){
+   if(running){elapsedBefore+=(performance.now()-startedAt)/1000;running=false;cancelAnimationFrame(raf);releaseWake();await cancelBackgroundPush();render();return;}
+   if(ended||elapsedBefore>=TOTAL){elapsedBefore=0;announcedCycle=-1;ended=false;$('total').classList.remove('complete');}
+   if($('backgroundPush').checked){$('start').disabled=true;try{await scheduleBackgroundPush(elapsedBefore);}catch(e){$('noticeText').textContent=e.message||'通知を開始できませんでした。';$('start').disabled=false;return;}$('start').disabled=false;}else{pushEnabled=false;}
+   if(!pushEnabled&&$('voice').checked&&'speechSynthesis'in window){const u=new SpeechSynthesisUtterance('');u.volume=0;speechSynthesis.speak(u);}
    running=true;startedAt=performance.now();acquireWake();render();raf=requestAnimationFrame(tick);
  }
- function reset(){running=false;ended=false;elapsedBefore=0;announcedCycle=-1;cancelAnimationFrame(raf);releaseWake();if('speechSynthesis'in window)speechSynthesis.cancel();$('total').classList.remove('complete');$('notice').classList.remove('warn');$('noticeText').textContent='スタートを押すと50分のカウントを開始します。';render();}
+ async function reset(){running=false;await cancelBackgroundPush();ended=false;elapsedBefore=0;announcedCycle=-1;cancelAnimationFrame(raf);releaseWake();if('speechSynthesis'in window)speechSynthesis.cancel();$('total').classList.remove('complete');$('notice').classList.remove('warn');$('noticeText').textContent='スタートを押すと50分のカウントを開始します。';render();}
  $('start').addEventListener('click',startPause);$('reset').addEventListener('click',reset);$('testSound').addEventListener('click',testSound);
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&running){render();}});
  refreshVoiceUI();
