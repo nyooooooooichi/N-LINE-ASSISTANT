@@ -67,35 +67,47 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
    speechSynthesis.speak(u);
    return true;
  }
+ function playAlertChime(){
+   try{
+     const C=window.AudioContext||window.webkitAudioContext;
+     if(!C)return false;
+     const c=new C();
+     if(c.state==='suspended')c.resume();
+     // A clear, slightly louder three-note chime before the spoken reminder.
+     [740,988,1245].forEach((freq,i)=>{
+       const at=c.currentTime+i*.17;
+       const o=c.createOscillator(),g=c.createGain();
+       o.type='sine';o.frequency.setValueAtTime(freq,at);
+       g.gain.setValueAtTime(.0001,at);
+       g.gain.exponentialRampToValueAtTime(.24,at+.025);
+       g.gain.exponentialRampToValueAtTime(.0001,at+.23);
+       o.connect(g);g.connect(c.destination);
+       o.start(at);o.stop(at+.25);
+     });
+     setTimeout(()=>c.close().catch(()=>{}),1100);
+     return true;
+   }catch(e){return false;}
+ }
  function announce(){
-   if($('voice').checked && 'speechSynthesis' in window){
-     speakReminder();
-   }
-   if($('sound').checked){
-     try{const C=window.AudioContext||window.webkitAudioContext;if(C){const c=new C(),o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=880;g.gain.setValueAtTime(.0001,c.currentTime);g.gain.exponentialRampToValueAtTime(.12,c.currentTime+.025);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.42);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.44);o.onended=()=>c.close();}}catch(e){}
-   }
+   const soundOn=$('sound').checked;
+   const voiceOn=$('voice').checked && 'speechSynthesis' in window;
+   if(soundOn)playAlertChime();
+   if(voiceOn)setTimeout(()=>speakReminder(),soundOn?700:0);
  }
  function testSound(){
-   const parts=[];
-   if($('voice').checked && 'speechSynthesis' in window){
-     const ok=speakReminder();
-     if(ok)parts.push('音声');
+   const soundOn=$('sound').checked;
+   const voiceOn=$('voice').checked && 'speechSynthesis' in window;
+   if(soundOn)playAlertChime();
+   if(voiceOn)setTimeout(()=>speakReminder(),soundOn?700:0);
+   if(!soundOn && !voiceOn){
+     $('noticeText').textContent='音声通知と通知音が両方OFFです。設定をONにしてください。';
+   }else if(voiceOn && soundOn){
+     $('noticeText').textContent='チャイムの後に「もう少しでカメラです。」と読み上げます。';
+   }else if(soundOn){
+     $('noticeText').textContent='3音チャイムをテスト中です。';
+   }else{
+     $('noticeText').textContent='「もう少しでカメラです。」音声をテスト中です。';
    }
-   if($('sound').checked){
-     try{
-       const C=window.AudioContext||window.webkitAudioContext;
-       if(C){
-         const c=new C();
-         const play=(freq,at)=>{const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=freq;g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(.12,at+.025);g.gain.exponentialRampToValueAtTime(.0001,at+.22);o.connect(g);g.connect(c.destination);o.start(at);o.stop(at+.24);};
-         if(c.state==='suspended')c.resume();
-         play(880,c.currentTime);play(1175,c.currentTime+.28);setTimeout(()=>c.close(),800);parts.push('通知音');
-       }
-     }catch(e){}
-   }
-   if(parts.length===0){$('noticeText').textContent='音声通知と通知音が両方OFFです。設定をONにしてください。';}
-   else if(!('speechSynthesis' in window) && $('voice').checked){$('noticeText').textContent='通知音をテスト中です（このブラウザは音声読み上げに未対応）。';}
-   else if(!$('voice').checked){$('noticeText').textContent='通知音をテスト中です。';}
-   else {$('noticeText').textContent='「もう少しでカメラです。」音声と通知音をテスト中です。';}
  }
  function render(){
    const elapsed=Math.min(TOTAL,elapsedBefore+(running?(performance.now()-startedAt)/1000:0));
