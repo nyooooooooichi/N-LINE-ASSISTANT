@@ -92,47 +92,38 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
  updateInstallPrompt();
  window.addEventListener('pageshow',updateInstallPrompt);
 
+ // Update detection is isolated so an update-check failure cannot disable app controls.
  let updateRegistration=null,refreshingForUpdate=false;
- function showUpdateBanner(){ $('updateBanner').classList.add('show'); }
- function watchInstallingWorker(worker,hadController){
-   if(!worker)return;
-   const check=()=>{
-     if(worker.state==='installed' && hadController)showUpdateBanner();
-   };
-   worker.addEventListener('statechange',check);
-   check();
- }
- async function checkForAppUpdate(){
-   if(!('serviceWorker' in navigator))return;
-   const hadController=!!navigator.serviceWorker.controller;
-   try{
-     updateRegistration=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
-     if(updateRegistration.waiting)showUpdateBanner();
-     watchInstallingWorker(updateRegistration.installing,hadController);
-     updateRegistration.addEventListener('updatefound',()=>{
-       watchInstallingWorker(updateRegistration.installing,hadController);
+ try{
+   if('serviceWorker' in navigator){
+     navigator.serviceWorker.register('./sw.js').then(reg=>{
+       updateRegistration=reg;
+       const showIfReady=()=>{
+         if(reg.waiting && navigator.serviceWorker.controller)$('updateBanner').classList.add('show');
+       };
+       showIfReady();
+       reg.addEventListener('updatefound',()=>{
+         const worker=reg.installing;
+         if(!worker)return;
+         worker.addEventListener('statechange',()=>{
+           if(worker.state==='installed' && navigator.serviceWorker.controller)$('updateBanner').classList.add('show');
+         });
+       });
+       reg.update().then(showIfReady).catch(()=>{});
+     }).catch(()=>{});
+     navigator.serviceWorker.addEventListener('controllerchange',()=>{
+       if(refreshingForUpdate)window.location.reload();
      });
-     await updateRegistration.update();
-     if(updateRegistration.waiting)showUpdateBanner();
-     watchInstallingWorker(updateRegistration.installing,hadController);
-   }catch(e){/* Update checks may fail while offline. */}
- }
- navigator.serviceWorker?.addEventListener('controllerchange',()=>{
-   if(refreshingForUpdate)window.location.reload();
- });
+   }
+ }catch(e){}
  $('refreshUpdate').addEventListener('click',()=>{
    refreshingForUpdate=true;
-   if(updateRegistration?.waiting){
+   if(updateRegistration && updateRegistration.waiting){
      updateRegistration.waiting.postMessage({type:'SKIP_WAITING'});
    }else{
      window.location.reload();
    }
  });
- checkForAppUpdate();
- document.addEventListener('visibilitychange',()=>{
-   if(document.visibilityState==='visible')checkForAppUpdate();
- });
- window.matchMedia('(display-mode: standalone)').addEventListener?.('change',updateInstallPrompt);
 
  let running=false, ended=false, startedAt=0, elapsedBefore=0, raf=0, announcedCycle=-1, wakeLock=null;
  const fmt=s=>{s=Math.max(0,Math.ceil(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
