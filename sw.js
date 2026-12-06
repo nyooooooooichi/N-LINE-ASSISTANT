@@ -1,0 +1,2 @@
+self.addEventListener('push',event=>{let d={};try{d=event.data?event.data.json():{};}catch(e){}event.waitUntil(self.registration.showNotification(d.title||'N-LINE ASSISTANT',{body:d.body||'もう少しでカメラです。',icon:'./icon.svg',badge:'./icon.svg',tag:d.tag||'nline-reminder',renotify:true,data:{url:d.url||'https://nyooooooooichi.github.io/N-LINE-ASSISTANT/'}}));});
+self.addEventListener('notificationclick',event=>{event.notification.close();event.waitUntil(clients.openWindow(event.notification.data?.url||'https://nyooooooooichi.github.io/N-LINE-ASSISTANT/'));});
