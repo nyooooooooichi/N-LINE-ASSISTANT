@@ -51,11 +51,25 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
  const $=id=>document.getElementById(id);
  let running=false, ended=false, startedAt=0, elapsedBefore=0, raf=0, announcedCycle=-1, wakeLock=null;
  const fmt=s=>{s=Math.max(0,Math.ceil(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+ function speakReminder(){
+   if(!('speechSynthesis' in window))return false;
+   speechSynthesis.cancel();
+   const u=new SpeechSynthesisUtterance('もう少しでカメラです。');
+   u.lang='ja-JP';
+   // Prefer a Japanese masculine-sounding system voice when one is available.
+   const voices=speechSynthesis.getVoices();
+   const maleNames=/男性|male|oto ya|otoya|keita|ichiro|takumi|hiroshi|akira/i;
+   const japanese=voices.filter(v=>/^ja([_-]|$)/i.test(v.lang));
+   const preferred=japanese.find(v=>maleNames.test(v.name));
+   if(preferred)u.voice=preferred;
+   // Lower pitch and measured pacing for a calm, composed AI-assistant delivery.
+   u.rate=0.92;u.pitch=0.76;u.volume=1.0;
+   speechSynthesis.speak(u);
+   return true;
+ }
  function announce(){
    if($('voice').checked && 'speechSynthesis' in window){
-     speechSynthesis.cancel();
-     const u=new SpeechSynthesisUtterance('もう少しでカメラです。');
-     u.lang='ja-JP';u.rate=1.0;u.pitch=1.0;speechSynthesis.speak(u);
+     speakReminder();
    }
    if($('sound').checked){
      try{const C=window.AudioContext||window.webkitAudioContext;if(C){const c=new C(),o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=880;g.gain.setValueAtTime(.0001,c.currentTime);g.gain.exponentialRampToValueAtTime(.12,c.currentTime+.025);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.42);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.44);o.onended=()=>c.close();}}catch(e){}
@@ -64,12 +78,8 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
  function testSound(){
    const parts=[];
    if($('voice').checked && 'speechSynthesis' in window){
-     speechSynthesis.cancel();
-     const u=new SpeechSynthesisUtterance('もう少しでカメラです。');
-     u.lang='ja-JP';u.rate=1.0;u.pitch=1.0;
-     u.onstart=()=>{$('noticeText').textContent='音声テストを再生中です。';};
-     u.onerror=()=>{$('noticeText').textContent='音声を再生できませんでした。端末の音量・消音設定をご確認ください。';};
-     speechSynthesis.speak(u);parts.push('音声');
+     const ok=speakReminder();
+     if(ok)parts.push('音声');
    }
    if($('sound').checked){
      try{
