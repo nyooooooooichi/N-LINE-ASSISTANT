@@ -53,6 +53,7 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
    <button class="secondary" id="previewVoice" disabled>▶ 声を確認</button>
    <button class="secondary" id="deleteVoice" disabled>削除</button>
   </div>
+  <button class="primary" id="shareVoice" disabled style="width:100%;margin-top:9px">☁ 全員にこの声を公開</button>
   <div style="font-size:11px;color:#71839d;line-height:1.5;margin-top:9px">マイクへのアクセスを許可し、「もう少しでカメラです。」と話してください。録音データは外部へ送信しません。</div>
  </div>
 </section>
@@ -60,7 +61,7 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
 </main>
 <script>
 (() => {
- const TOTAL=50*60, PERIOD=120, ALERT_AT=115, CYCLES=25;
+ const TOTAL=50*60, PERIOD=120, ALERT_AT=115, CYCLES=25;\n const VOICE_API='https://n-line-assistant-voice-api.onrender.com';\n let sharedVoiceBlob=null;
  const $=id=>document.getElementById(id);
  let running=false, ended=false, startedAt=0, elapsedBefore=0, raf=0, announcedCycle=-1, wakeLock=null;
  const fmt=s=>{s=Math.max(0,Math.ceil(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
@@ -132,11 +133,36 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
      tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);
    });
  }
+ async function loadSharedVoice(){
+   try{
+     const response=await fetch(VOICE_API+'/api/voice',{cache:'no-store'});
+     if(!response.ok)throw new Error('共有音声はまだ登録されていません');
+     sharedVoiceBlob=await response.blob();
+     if(!sharedVoiceBlob.size)throw new Error('共有音声が空です');
+     return true;
+   }catch(e){sharedVoiceBlob=null;return false;}
+ }
+ async function shareSavedVoice(){
+   try{
+     const blob=await loadVoice();
+     if(!blob){$('voiceStatus').textContent='先に自分の声を録音してください。';return;}
+     const key=prompt('共有音声の公開キーを入力してください（管理者のみ）');
+     if(!key)return;
+     $('voiceStatus').textContent='共有サーバーへアップロード中です…';
+     const response=await fetch(VOICE_API+'/api/voice',{
+       method:'POST',headers:{'Content-Type':blob.type||'audio/webm','X-Voice-Key':key},body:blob
+     });
+     const result=await response.json().catch(()=>({}));
+     if(!response.ok)throw new Error(result.error||'アップロードに失敗しました');
+     await loadSharedVoice();
+     $('voiceStatus').textContent='公開完了。これから全利用者にボスの声が流れます。';
+   }catch(e){$('voiceStatus').textContent='公開できませんでした: '+e.message;}
+ }
  async function refreshVoiceUI(){
    try{
      const blob=await loadVoice(),has=!!blob;
      $('voiceStatus').textContent=has?'ボスの声を登録済みです。通知ではこの録音を再生します。':'自分の声は未登録です。録音した音声はこのブラウザ内に保存されます。';
-     $('previewVoice').disabled=!has;$('deleteVoice').disabled=!has;
+     $('previewVoice').disabled=!has;$('deleteVoice').disabled=!has;$('shareVoice').disabled=!has;
      if(recordedVoiceUrl){URL.revokeObjectURL(recordedVoiceUrl);recordedVoiceUrl=null;}
      if(has)recordedVoiceUrl=URL.createObjectURL(blob);
    }catch(e){$('voiceStatus').textContent='音声保存を利用できません: '+e.message;}
@@ -248,7 +274,7 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
    running=true;startedAt=performance.now();acquireWake();render();raf=requestAnimationFrame(tick);
  }
  function reset(){running=false;ended=false;elapsedBefore=0;announcedCycle=-1;cancelAnimationFrame(raf);releaseWake();if('speechSynthesis'in window)speechSynthesis.cancel();$('total').classList.remove('complete');$('notice').classList.remove('warn');$('noticeText').textContent='スタートを押すと50分のカウントを開始します。';render();}
- $('start').addEventListener('click',startPause);$('reset').addEventListener('click',reset);$('testSound').addEventListener('click',testSound);$('recordVoice').addEventListener('click',startVoiceRecording);$('stopVoice').addEventListener('click',stopVoiceRecording);$('previewVoice').addEventListener('click',async()=>{if(!(await playSavedVoice()))$('voiceStatus').textContent='録音音声を再生できませんでした。';});$('deleteVoice').addEventListener('click',async()=>{await deleteVoice();await refreshVoiceUI();});
+ $('start').addEventListener('click',startPause);$('reset').addEventListener('click',reset);$('testSound').addEventListener('click',testSound);$('recordVoice').addEventListener('click',startVoiceRecording);$('stopVoice').addEventListener('click',stopVoiceRecording);$('previewVoice').addEventListener('click',async()=>{if(!(await playSavedVoice()))$('voiceStatus').textContent='録音音声を再生できませんでした。';});$('deleteVoice').addEventListener('click',async()=>{await deleteVoice();await refreshVoiceUI();});$('shareVoice').addEventListener('click',shareSavedVoice);
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&running){render();}});
  refreshVoiceUI();
  render();
