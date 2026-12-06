@@ -50,7 +50,7 @@ $('sendLink').onclick=async()=>{
  const email=$('email').value.trim().toLowerCase();
  if(email!==ADMIN_EMAIL){status('loginStatus','許可されていないメールアドレスです。');return}
  $('sendLink').disabled=true;status('loginStatus','送信中…');
- const {error}=await db.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});
+ const {error}=await db.auth.signInWithOtp({email,options:{emailRedirectTo:'https://nyooooooooichi.github.io/N-LINE-ASSISTANT/admin/'}});
  status('loginStatus',error?'送信できませんでした：'+error.message:'ログインリンクを送信しました。メール内のリンクをこの端末で開いてください。');
  $('sendLink').disabled=false
 };
