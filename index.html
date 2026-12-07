@@ -187,7 +187,8 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
  async function cancelPush(){
    try{await fetch(PUSH_API+'/api/push/cancel',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:pushScheduleId})});}catch(e){}
  }
-\n let running=false, ended=false, startedAt=0, elapsedBefore=0, raf=0, lowPowerTimer=0, lowPower=false, announcedCycle=-1, wakeLock=null;
+
+ let running=false, ended=false, startedAt=0, elapsedBefore=0, raf=0, lowPowerTimer=0, lowPower=false, announcedCycle=-1, wakeLock=null;
  const fmt=s=>{s=Math.max(0,Math.ceil(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
  function speakReminder(){
    if(!('speechSynthesis' in window))return false;
@@ -307,14 +308,12 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
  function releaseWake(){if(wakeLock){wakeLock.release().catch(()=>{});wakeLock=null}}
  async function startPause(){
    if(running){elapsedBefore+=(performance.now()-startedAt)/1000;running=false;stopTick();releaseWake();cancelPush();render();return;}
-   // Request camera permission from the Start/Resume tap, then immediately release the camera.
-   const cameraReady=await ensureCamera();
-   if(!cameraReady)return;
-   stopCamera();
    if(ended||elapsedBefore>=totalSeconds){elapsedBefore=0;announcedCycle=-1;ended=false;$('total').classList.remove('complete');}
    // Start audio while the tap is still active, then keep the screen awake when supported.
    unlockAudio();
-   running=true;startedAt=performance.now();acquireWake();render();scheduleTick();\n   if($('pushNotifications').checked){try{await enablePush();await schedulePush(elapsedBefore);}catch(e){$('noticeText').textContent=e?.message||'プッシュ通知を設定できませんでした。';$('pushNotifications').checked=false;}}
+   running=true;startedAt=performance.now();acquireWake();render();scheduleTick();
+   if($('pushNotifications').checked){try{await enablePush();await schedulePush(elapsedBefore);}catch(e){$('noticeText').textContent=e?.message||'プッシュ通知を設定できませんでした。';$('pushNotifications').checked=false;}}
+   if($('pushNotifications').checked){try{await enablePush();await schedulePush(elapsedBefore);}catch(e){$('noticeText').textContent=e?.message||'プッシュ通知を設定できませんでした。';$('pushNotifications').checked=false;}}
  }
  function reset(){running=false;ended=false;elapsedBefore=0;announcedCycle=-1;stopTick();releaseWake();cancelPush();if('speechSynthesis'in window)speechSynthesis.cancel();$('total').classList.remove('complete');$('notice').classList.remove('warn');$('noticeText').textContent='利用時間を入力してスタートを押してください。';render();}
  $('durationInput').addEventListener('change',()=>{
@@ -331,7 +330,14 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
  });
  $('start').addEventListener('click',startPause);
  $('reset').addEventListener('click',reset);
- $('testSound').addEventListener('click',testSound);\n $('pushNotifications').addEventListener('change',async()=>{\n   if($('pushNotifications').checked){try{await enablePush();if(running)await schedulePush(elapsedBefore+(performance.now()-startedAt)/1000);$('noticeText').textContent='プッシュ通知 ON';}catch(e){$('pushNotifications').checked=false;$('noticeText').textContent=e?.message||'通知を有効にできませんでした。';}}else{await cancelPush();$('noticeText').textContent='プッシュ通知 OFF';}\n });
+ $('testSound').addEventListener('click',testSound);
+ $('pushNotifications').addEventListener('change',async()=>{
+   if($('pushNotifications').checked){try{await enablePush();if(running)await schedulePush(elapsedBefore+(performance.now()-startedAt)/1000);$('noticeText').textContent='プッシュ通知 ON';}catch(e){$('pushNotifications').checked=false;$('noticeText').textContent=e?.message||'通知を有効にできませんでした。';}}
+   else{await cancelPush();$('noticeText').textContent='プッシュ通知 OFF';}
+ });
+ $('pushNotifications').addEventListener('change',async()=>{
+   if($('pushNotifications').checked){try{await enablePush();if(running)await schedulePush(elapsedBefore+(performance.now()-startedAt)/1000);$('noticeText').textContent='プッシュ通知 ON';}catch(e){$('pushNotifications').checked=false;$('noticeText').textContent=e?.message||'通知を有効にできませんでした。';}}else{await cancelPush();$('noticeText').textContent='プッシュ通知 OFF';}
+ });
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&running){render();}});
 
  // Prevent iOS Safari gesture-based pinch and double-tap zoom on this timer interface.
