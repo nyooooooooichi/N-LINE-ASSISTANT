@@ -99,7 +99,7 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
  </div>
 
 </section>
-<footer>通知はこのページを開いている間に動作します。端末の消音設定・ブラウザの制限により音声が再生されない場合があります。<br>通知を受け取るにはホーム画面に追加し、通知を許可してください。</footer>
+<footer>バックグラウンド通知にはホーム画面への追加と通知許可が必要です。音声は端末の設定により再生されない場合があります。</footer>
 <div class="update-banner" id="updateBanner" role="status" aria-live="polite">
  <span>更新があります。</span>
  <button id="refreshUpdate" type="button">リフレッシュ</button>
@@ -330,8 +330,11 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
  $('start').addEventListener('click',startPause);
  $('reset').addEventListener('click',reset);
  $('testSound').addEventListener('click',testSound);
+ $('pushNotifications').checked=localStorage.getItem('nlinePushEnabled')==='1';
+ $('pushState').textContent=$('pushNotifications').checked?'プッシュ通知 ON':'プッシュ通知 OFF';
  $('pushNotifications').addEventListener('change',async()=>{
-   if($('pushNotifications').checked){try{await enablePush();if(running)await schedulePush(elapsedBefore+(performance.now()-startedAt)/1000);$('pushState').textContent='プッシュ通知 ON';$('noticeText').textContent='プッシュ通知 ON';}catch(e){$('pushNotifications').checked=false;$('pushState').textContent='プッシュ通知 OFF';$('noticeText').textContent=e?.message||'通知を有効にできませんでした。';}}
+   localStorage.setItem('nlinePushEnabled',$('pushNotifications').checked?'1':'0');
+   if($('pushNotifications').checked){try{await enablePush();if(running)await schedulePush(elapsedBefore+(performance.now()-startedAt)/1000);$('pushState').textContent='プッシュ通知 ON';$('noticeText').textContent='プッシュ通知 ON';}catch(e){$('pushNotifications').checked=false;localStorage.setItem('nlinePushEnabled','0');$('pushState').textContent='プッシュ通知 OFF';$('noticeText').textContent=e?.message||'通知を有効にできませんでした。';}}
    else{await cancelPush();$('pushState').textContent='プッシュ通知 OFF';$('noticeText').textContent='プッシュ通知 OFF';}
  });
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&running){render();}});
