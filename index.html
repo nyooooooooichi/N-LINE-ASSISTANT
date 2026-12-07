@@ -270,6 +270,7 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
    }
  }
  function render(){
+   $('durationInput').disabled=running||elapsedBefore>0;
    const elapsed=Math.min(totalSeconds,elapsedBefore+(running?(performance.now()-startedAt)/1000:0));
    const remain=totalSeconds-elapsed;
    const cyclePos=elapsed>=totalSeconds?0:elapsed%PERIOD;
