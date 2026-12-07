@@ -13,6 +13,25 @@
 .duration-setting input{width:92px;padding:9px 10px;border:1px solid #45617f;border-radius:9px;background:#142238;color:#eff6ff;font-size:18px;font-weight:700;text-align:center;outline:none}
 .duration-setting input:focus{border-color:#79baff;box-shadow:0 0 0 2px #79baff33}
 .duration-setting input:disabled{opacity:.55}
+
+/* Minimal display while the session runs unattended. */
+body.low-power{padding:12px;background:#03070d}
+body.low-power main{width:min(100%,520px)}
+body.low-power header{margin-bottom:10px}
+body.low-power .card{padding:22px 18px;background:#050a12;border-color:#172333;box-shadow:none}
+body.low-power .label,body.low-power .track,body.low-power .duration-setting,
+body.low-power .grid .stat:nth-child(2),body.low-power .notice,
+body.low-power .actions,body.low-power #testSound,body.low-power .settings,
+body.low-power footer{display:none!important}
+body.low-power .time{font-size:clamp(64px,19vw,100px);margin:10px 0}
+body.low-power .caption{margin-bottom:22px;color:#8da4bf}
+body.low-power .grid{display:block}
+body.low-power .grid .stat{padding:20px 16px;text-align:center;border-color:#20334b;background:#0a1421}
+body.low-power .grid .stat small{font-size:13px}
+body.low-power .grid .stat strong{font-size:clamp(36px,10vw,52px);color:#a9d5ff}
+body.low-power .grid .stat em{display:none}
+body.low-power #lowPowerToggle{width:100%;margin-top:16px;padding:12px;background:#111d2c;color:#9eb5cf;border:1px solid #263750;font-size:12px}
+#lowPowerToggle{width:100%;margin-top:10px}
 *{box-sizing:border-box;touch-action:manipulation}html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}html{touch-action:manipulation}body{margin:0;min-height:0;height:100vh;height:100dvh;padding:22px;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% -15%,#203c60 0,transparent 55%),var(--bg);color:var(--text);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 main{width:min(100%,560px)}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}.brand{font-weight:850;letter-spacing:.16em;font-size:14px}.brand b{color:var(--blue)}.status{font-size:10px;letter-spacing:.12em;padding:7px 11px;border-radius:99px;border:1px solid #34516d;color:#a9c8e9;background:#122238}
 .card{padding:24px;border-radius:24px;border:1px solid var(--line);background:linear-gradient(155deg,#142238f5,#0d1728f7);box-shadow:0 24px 80px #0008}
@@ -72,6 +91,7 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
   <button class="secondary" id="reset">RESET</button>
  </div>
  <button class="secondary" id="testSound" style="width:100%;margin-top:10px">▶ テスト：写真撮影・通知音・音声を確認</button>
+ <button class="secondary" id="lowPowerToggle" type="button">低電力モード</button>
  <div class="settings">
   <label class="toggle"><input type="checkbox" id="voice" checked> 音声通知 ON</label>
   <label class="toggle"><input type="checkbox" id="sound" checked> 通知音 ON</label>
@@ -127,7 +147,7 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
    window.location.reload();
  });
 
- let running=false, ended=false, startedAt=0, elapsedBefore=0, raf=0, announcedCycle=-1, wakeLock=null;
+ let running=false, ended=false, startedAt=0, elapsedBefore=0, raf=0, lowPowerTimer=0, lowPower=false, announcedCycle=-1, wakeLock=null;
  let cameraStream=null,cameraVideo=null;
  async function ensureCamera(){
    if(cameraStream && cameraStream.getVideoTracks().some(t=>t.readyState==='live'))return true;
@@ -271,6 +291,8 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
  }
  function render(){
    $('durationInput').disabled=running||elapsedBefore>0;
+   document.body.classList.toggle('low-power',lowPower);
+   $('lowPowerToggle').textContent=lowPower?'通常表示に戻る':'低電力モード';
    const elapsed=Math.min(totalSeconds,elapsedBefore+(running?(performance.now()-startedAt)/1000:0));
    const remain=totalSeconds-elapsed;
    const cyclePos=elapsed>=totalSeconds?0:elapsed%PERIOD;
@@ -293,19 +315,30 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
      $('status').textContent=elapsed>0?'PAUSED':'READY';$('start').textContent=elapsed>0?'RESUME':'START';
    }
  }
+ function scheduleTick(){
+   if(!running)return;
+   if(lowPower)lowPowerTimer=setTimeout(tick,1000);
+   else raf=requestAnimationFrame(tick);
+ }
+ function stopTick(){
+   if(raf)cancelAnimationFrame(raf);
+   if(lowPowerTimer)clearTimeout(lowPowerTimer);
+   raf=0;lowPowerTimer=0;
+ }
  function tick(){
+   raf=0;lowPowerTimer=0;
    if(!running)return;
    const elapsed=elapsedBefore+(performance.now()-startedAt)/1000;
    if(elapsed>=totalSeconds){elapsedBefore=totalSeconds;running=false;ended=true;cancelAnimationFrame(raf);releaseWake();render();return;}
    const cycle=Math.floor(elapsed/PERIOD);
    const pos=elapsed-cycle*PERIOD;
    if(pos>=ALERT_AT && announcedCycle!==cycle && cycle<cycleCount()){announcedCycle=cycle;announce();$('notice').classList.add('warn');$('noticeText').textContent='もう少しでカメラです。';}
-   render();raf=requestAnimationFrame(tick);
+   render();scheduleTick();
  }
  async function acquireWake(){try{if('wakeLock'in navigator)wakeLock=await navigator.wakeLock.request('screen')}catch(e){}}
  function releaseWake(){if(wakeLock){wakeLock.release().catch(()=>{});wakeLock=null}}
  async function startPause(){
-   if(running){elapsedBefore+=(performance.now()-startedAt)/1000;running=false;cancelAnimationFrame(raf);releaseWake();render();return;}
+   if(running){elapsedBefore+=(performance.now()-startedAt)/1000;running=false;stopTick();releaseWake();render();return;}
    // Request camera permission from the Start/Resume tap, then immediately release the camera.
    const cameraReady=await ensureCamera();
    if(!cameraReady)return;
@@ -313,9 +346,9 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
    if(ended||elapsedBefore>=totalSeconds){elapsedBefore=0;announcedCycle=-1;ended=false;$('total').classList.remove('complete');}
    // Start audio while the tap is still active, then keep the screen awake when supported.
    unlockAudio();
-   running=true;startedAt=performance.now();acquireWake();render();raf=requestAnimationFrame(tick);
+   running=true;startedAt=performance.now();acquireWake();render();scheduleTick();
  }
- function reset(){running=false;ended=false;elapsedBefore=0;announcedCycle=-1;cancelAnimationFrame(raf);releaseWake();if('speechSynthesis'in window)speechSynthesis.cancel();$('total').classList.remove('complete');$('notice').classList.remove('warn');$('noticeText').textContent='利用時間を入力してスタートを押してください。';render();}
+ function reset(){running=false;ended=false;elapsedBefore=0;announcedCycle=-1;stopTick();releaseWake();if('speechSynthesis'in window)speechSynthesis.cancel();$('total').classList.remove('complete');$('notice').classList.remove('warn');$('noticeText').textContent='利用時間を入力してスタートを押してください。';render();}
  $('durationInput').addEventListener('change',()=>{
    if(running||elapsedBefore>0)return;
    const value=Number($('durationInput').value);
@@ -323,6 +356,10 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
    totalSeconds=value*60;
    $('durationLabel').textContent='VIDEO SESSION · '+value+' MINUTES';
    render();
+ });
+ $('lowPowerToggle').addEventListener('click',()=>{
+   lowPower=!lowPower;
+   if(running){stopTick();render();scheduleTick();}else render();
  });
  $('start').addEventListener('click',startPause);
  $('reset').addEventListener('click',reset);
