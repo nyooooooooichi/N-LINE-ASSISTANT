@@ -94,7 +94,7 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
   <div class="settings">
   <label class="toggle"><input type="checkbox" id="voice" checked> 音声通知 ON</label>
   <label class="toggle"><input type="checkbox" id="sound" checked> 通知音 ON</label>
-  <label class="toggle"><input type="checkbox" id="pushNotifications"> プッシュ通知 OFF</label>
+  <label class="toggle push-toggle"><input type="checkbox" id="pushNotifications"> <span id="pushState">プッシュ通知 OFF</span></label>
   <button class="secondary" id="lowPowerToggle" type="button">低電力モード</button>
  </div>
 
@@ -313,7 +313,6 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
    unlockAudio();
    running=true;startedAt=performance.now();acquireWake();render();scheduleTick();
    if($('pushNotifications').checked){try{await enablePush();await schedulePush(elapsedBefore);}catch(e){$('noticeText').textContent=e?.message||'プッシュ通知を設定できませんでした。';$('pushNotifications').checked=false;}}
-   if($('pushNotifications').checked){try{await enablePush();await schedulePush(elapsedBefore);}catch(e){$('noticeText').textContent=e?.message||'プッシュ通知を設定できませんでした。';$('pushNotifications').checked=false;}}
  }
  function reset(){running=false;ended=false;elapsedBefore=0;announcedCycle=-1;stopTick();releaseWake();cancelPush();if('speechSynthesis'in window)speechSynthesis.cancel();$('total').classList.remove('complete');$('notice').classList.remove('warn');$('noticeText').textContent='利用時間を入力してスタートを押してください。';render();}
  $('durationInput').addEventListener('change',()=>{
@@ -332,11 +331,8 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
  $('reset').addEventListener('click',reset);
  $('testSound').addEventListener('click',testSound);
  $('pushNotifications').addEventListener('change',async()=>{
-   if($('pushNotifications').checked){try{await enablePush();if(running)await schedulePush(elapsedBefore+(performance.now()-startedAt)/1000);$('noticeText').textContent='プッシュ通知 ON';}catch(e){$('pushNotifications').checked=false;$('noticeText').textContent=e?.message||'通知を有効にできませんでした。';}}
-   else{await cancelPush();$('noticeText').textContent='プッシュ通知 OFF';}
- });
- $('pushNotifications').addEventListener('change',async()=>{
-   if($('pushNotifications').checked){try{await enablePush();if(running)await schedulePush(elapsedBefore+(performance.now()-startedAt)/1000);$('noticeText').textContent='プッシュ通知 ON';}catch(e){$('pushNotifications').checked=false;$('noticeText').textContent=e?.message||'通知を有効にできませんでした。';}}else{await cancelPush();$('noticeText').textContent='プッシュ通知 OFF';}
+   if($('pushNotifications').checked){try{await enablePush();if(running)await schedulePush(elapsedBefore+(performance.now()-startedAt)/1000);$('pushState').textContent='プッシュ通知 ON';$('noticeText').textContent='プッシュ通知 ON';}catch(e){$('pushNotifications').checked=false;$('pushState').textContent='プッシュ通知 OFF';$('noticeText').textContent=e?.message||'通知を有効にできませんでした。';}}
+   else{await cancelPush();$('pushState').textContent='プッシュ通知 OFF';$('noticeText').textContent='プッシュ通知 OFF';}
  });
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&running){render();}});
 
