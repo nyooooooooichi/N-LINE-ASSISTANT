@@ -32,8 +32,8 @@ body.low-power .grid .stat strong{font-size:clamp(36px,10vw,52px);color:#a9d5ff}
 body.low-power .grid .stat em{display:none}
 body.low-power #lowPowerToggle{width:auto;margin:0;padding:12px 16px;background:#111d2c;color:#9eb5cf;border:1px solid #263750;font-size:12px}
 #lowPowerToggle{width:auto;min-width:118px;margin:0;padding:9px 12px;border-radius:10px;font-size:11px;white-space:nowrap;background:#17283d;border:1px solid #45617f;color:#cfe3fa;box-shadow:none}
-*{box-sizing:border-box;touch-action:manipulation}html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}html{touch-action:manipulation}body{margin:0;min-height:0;height:100vh;height:100dvh;padding:22px;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% -15%,#203c60 0,transparent 55%),var(--bg);color:var(--text);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-main{width:min(100%,560px)}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}.brand{font-weight:850;letter-spacing:.16em;font-size:14px}.brand b{color:var(--blue)}.status{font-size:10px;letter-spacing:.12em;padding:7px 11px;border-radius:99px;border:1px solid #34516d;color:#a9c8e9;background:#122238}
+*{box-sizing:border-box;touch-action:manipulation}html,body{width:100%;min-height:100%;height:auto;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}html{touch-action:manipulation}body{margin:0;min-height:100vh;min-height:100dvh;height:auto;padding:22px 22px 32px;display:grid;place-items:center;overflow-x:hidden;overflow-y:auto;background:radial-gradient(ellipse at 50% -15%,#203c60 0,transparent 55%),var(--bg);color:var(--text);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{width:min(100%,560px);margin:auto 0}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}.brand{font-weight:850;letter-spacing:.16em;font-size:14px}.brand b{color:var(--blue)}.status{font-size:10px;letter-spacing:.12em;padding:7px 11px;border-radius:99px;border:1px solid #34516d;color:#a9c8e9;background:#122238}
 .card{padding:24px;border-radius:24px;border:1px solid var(--line);background:linear-gradient(155deg,#142238f5,#0d1728f7);box-shadow:0 24px 80px #0008}
 .label{text-align:center;color:var(--muted);font-size:11px;letter-spacing:.15em;text-transform:uppercase}.time{font-size:clamp(58px,16vw,84px);line-height:1.1;font-weight:760;letter-spacing:-.06em;text-align:center;font-variant-numeric:tabular-nums;margin:9px 0 4px}.caption{text-align:center;color:var(--muted);font-size:13px}
 .track{height:7px;background:#263750;border-radius:20px;overflow:hidden;margin:22px 0}.fill{height:100%;width:0;background:linear-gradient(90deg,#579df5,#5be0a2);transition:width .2s linear}
@@ -42,7 +42,7 @@ main{width:min(100%,560px)}header{display:flex;justify-content:space-between;ali
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}button{border:0;border-radius:14px;padding:15px 12px;font:inherit;font-weight:750;cursor:pointer}button:active{transform:scale(.985)}button:disabled{opacity:.4;cursor:not-allowed}.primary{background:linear-gradient(135deg,#7cc4ff,#438ef0);color:#071426}.secondary{background:#223149;color:#eaf3ff;border:1px solid #354965}
 .settings{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 3px 0;color:#c9d8eb;font-size:12px}.toggle{display:flex;align-items:center;gap:8px}.toggle input{width:18px;height:18px;accent-color:#69b4ff}
 footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15px 8px 0}.complete{color:var(--green)}
-@media(max-width:430px){body{padding:10px}.card{padding:15px;border-radius:19px}.time{font-size:clamp(48px,14vw,66px);margin:5px 0 2px}.track{margin:13px 0}.stat{padding:10px}.stat strong{font-size:21px}.notice{margin-top:9px;padding:10px 12px;min-height:40px}.actions{margin-top:10px;gap:8px}.actions button{padding:12px 10px}.card>#testSound{padding:10px;margin-top:7px!important;font-size:12px}.settings{padding-top:9px;gap:6px}.toggle{font-size:11px;gap:5px}.toggle input{width:15px;height:15px}}
+@media(max-width:430px){body{padding:10px 10px 24px}.card{padding:15px;border-radius:19px}.time{font-size:clamp(48px,14vw,66px);margin:5px 0 2px}.track{margin:13px 0}.stat{padding:10px}.stat strong{font-size:21px}.notice{margin-top:9px;padding:10px 12px;min-height:40px}.actions{margin-top:10px;gap:8px}.actions button{padding:12px 10px}.card>#testSound{padding:10px;margin-top:7px!important;font-size:12px}.settings{padding-top:9px;gap:6px}.toggle{font-size:11px;gap:5px}.toggle input{width:15px;height:15px}}
 
 /* Landscape layout: use the full width and keep the timer controls compact. */
 @media (orientation:landscape) and (max-height:600px){
@@ -76,13 +76,13 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
 <main>
 <header><div class="brand">N<b>·</b>LINE ASSISTANT</div><div class="status" id="status">READY</div></header>
 <section class="card">
- <div class="label" id="durationLabel">VIDEO SESSION · 50 MINUTES</div>
+ <div class="label" id="durationLabel">SESSION · 50 MINUTES</div>
  <div class="time" id="total">50:00</div>
  <div class="caption">動画の残り時間</div>
  <div class="track"><div class="fill" id="totalFill"></div></div>
  <div class="duration-setting"><label for="durationInput">利用時間</label><input id="durationInput" type="number" min="1" step="1" inputmode="numeric" value="50"><span>分</span></div>
  <div class="grid">
-  <div class="stat"><small>次の撮影予告まで</small><strong id="cycle">01:55</strong><em>2分周期 / 1分55秒で音声通知</em></div>
+  <div class="stat"><small>次の通知まで</small><strong id="cycle">01:55</strong><em>2分周期 / 5秒前に通知</em></div>
   <div class="stat"><small>完了した周期</small><strong id="count">0 / 25</strong><em id="cycleHint">次の予告を待機中</em></div>
  </div>
  <div class="notice" id="notice"><span class="dot"></span><span id="noticeText">利用時間を入力してスタートを押してください。</span></div>
@@ -90,15 +90,16 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
   <button class="primary" id="start">START</button>
   <button class="secondary" id="reset">RESET</button>
  </div>
- <button class="secondary" id="testSound" style="width:100%;margin-top:10px">▶ テスト：写真撮影・通知音・音声を確認</button>
+ <button class="secondary" id="testSound" style="width:100%;margin-top:10px">▶ 通知テスト</button>
   <div class="settings">
   <label class="toggle"><input type="checkbox" id="voice" checked> 音声通知 ON</label>
   <label class="toggle"><input type="checkbox" id="sound" checked> 通知音 ON</label>
+  <label class="toggle"><input type="checkbox" id="pushNotifications"> プッシュ通知 OFF</label>
   <button class="secondary" id="lowPowerToggle" type="button">低電力モード</button>
  </div>
 
 </section>
-<footer>通知はこのページを開いている間に動作します。端末の消音設定・ブラウザの制限により音声が再生されない場合があります。<br>本人確認・撮影は教習所の案内に従って行ってください。</footer>
+<footer>通知はこのページを開いている間に動作します。端末の消音設定・ブラウザの制限により音声が再生されない場合があります。<br>通知を受け取るにはホーム画面に追加し、通知を許可してください。</footer>
 <div class="update-banner" id="updateBanner" role="status" aria-live="polite">
  <span>更新があります。</span>
  <button id="refreshUpdate" type="button">リフレッシュ</button>
@@ -147,50 +148,51 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
    window.location.reload();
  });
 
- let running=false, ended=false, startedAt=0, elapsedBefore=0, raf=0, lowPowerTimer=0, lowPower=false, announcedCycle=-1, wakeLock=null;
- let cameraStream=null,cameraVideo=null;
- async function ensureCamera(){
-   if(cameraStream && cameraStream.getVideoTracks().some(t=>t.readyState==='live'))return true;
-   if(!navigator.mediaDevices?.getUserMedia){
-     alert('このブラウザではカメラを利用できません。HTTPS接続と対応ブラウザをご確認ください。');
-     return false;
-   }
-   try{
-     cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});
-     cameraVideo=document.createElement('video');
-     cameraVideo.autoplay=true;
-     cameraVideo.muted=true;
-     cameraVideo.playsInline=true;
-     cameraVideo.setAttribute('aria-hidden','true');
-     cameraVideo.style.cssText='position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:-10px;top:-10px';
-     document.body.appendChild(cameraVideo);
-     cameraVideo.srcObject=cameraStream;
-     await cameraVideo.play();
-     return true;
-   }catch(e){
-     cameraStream=null;
-     const message=e?.name==='NotAllowedError'?'カメラの使用が許可されませんでした。ブラウザの設定でカメラを許可してください。':e?.name==='NotFoundError'?'利用できるカメラが見つかりません。':'カメラを起動できませんでした。ブラウザのカメラ設定をご確認ください。';
-     alert(message);
-     return false;
-   }
+
+ const PUSH_API='https://n-line-assistant-voice-api.onrender.com';
+ let pushSubscription=null, pushScheduleId='nline-'+(localStorage.getItem('nlinePushId')||crypto.randomUUID());
+ localStorage.setItem('nlinePushId',pushScheduleId);
+ function decodeVapidKey(value){
+   const pad='='.repeat((4-value.length%4)%4);
+   const base=value.replace(/-/g,'+').replace(/_/g,'/')+pad;
+   const raw=atob(base),out=new Uint8Array(raw.length);
+   for(let i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);
+   return out;
  }
- function stopCamera(){
-   if(cameraStream){
-     cameraStream.getTracks().forEach(track=>track.stop());
-     cameraStream=null;
+ async function enablePush(){
+   if(!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window)){
+     throw new Error('この端末・ブラウザはプッシュ通知に対応していません。');
    }
-   if(cameraVideo){
-     cameraVideo.pause();
-     cameraVideo.srcObject=null;
-     cameraVideo.remove();
-     cameraVideo=null;
+   if(!window.matchMedia('(display-mode: standalone)').matches && !navigator.standalone){
+     throw new Error('先にホーム画面へ追加して、追加したアイコンから開いてください。');
    }
+   let permission=Notification.permission;
+   if(permission!=='granted')permission=await Notification.requestPermission();
+   if(permission!=='granted')throw new Error('通知が許可されませんでした。');
+   const keyResponse=await fetch(PUSH_API+'/api/push/public-key');
+   if(!keyResponse.ok)throw new Error('通知サーバーに接続できません。');
+   const keyData=await keyResponse.json();
+   const reg=await navigator.serviceWorker.ready;
+   pushSubscription=await reg.pushManager.getSubscription();
+   if(!pushSubscription)pushSubscription=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decodeVapidKey(keyData.publicKey)});
+   const save=await fetch(PUSH_API+'/api/push/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({subscription:pushSubscription.toJSON()})});
+   if(!save.ok)throw new Error('通知設定を保存できませんでした。');
+   return true;
  }
+ async function schedulePush(elapsed){
+   if(!$('pushNotifications').checked||!pushSubscription)return;
+   const response=await fetch(PUSH_API+'/api/push/schedule',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:pushScheduleId,subscription:pushSubscription.toJSON(),elapsed,startAt:Date.now()})});
+   if(!response.ok)throw new Error('バックグラウンド通知を予約できませんでした。');
+ }
+ async function cancelPush(){
+   try{await fetch(PUSH_API+'/api/push/cancel',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:pushScheduleId})});}catch(e){}
+ }
+\n let running=false, ended=false, startedAt=0, elapsedBefore=0, raf=0, lowPowerTimer=0, lowPower=false, announcedCycle=-1, wakeLock=null;
  const fmt=s=>{s=Math.max(0,Math.ceil(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
  function speakReminder(){
    if(!('speechSynthesis' in window))return false;
    speechSynthesis.cancel();
-   const u=new SpeechSynthesisUtterance('もう少しでカメラです。');
+   const u=new SpeechSynthesisUtterance('もう少しで、カメラです。');
    u.lang='ja-JP';
    // Prefer a Japanese masculine-sounding system voice when one is available.
    const voices=speechSynthesis.getVoices();
@@ -242,52 +244,18 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
  }
  async function testSound(){
    const button=$('testSound');
-   const soundOn=$('sound').checked,voiceOn=$('voice').checked;
-   // Start audio directly from the tap, then take exactly one test photo.
-   if(soundOn)playAlertChime();
-   if(voiceOn)announceVoice();
    button.disabled=true;
    try{
-     const ready=await ensureCamera();
-     if(!ready)return;
-     // iOS Safari can fire loadeddata before the first usable frame; wait for real dimensions.
-     const frameDeadline=Date.now()+10000;
-     while((!cameraVideo || cameraVideo.readyState<2 || !cameraVideo.videoWidth || !cameraVideo.videoHeight) && Date.now()<frameDeadline){
-       await new Promise(resolve=>setTimeout(resolve,150));
+     if(!('Notification' in window))throw new Error('このブラウザは通知に対応していません。');
+     if(Notification.permission!=='granted'){
+       const permission=await Notification.requestPermission();
+       if(permission!=='granted')throw new Error('通知が許可されていません。');
      }
-     if(!cameraVideo || cameraVideo.readyState<2 || !cameraVideo.videoWidth || !cameraVideo.videoHeight){
-       throw new Error('カメラ映像を取得できませんでした。カメラの許可を確認して、もう一度お試しください。');
-     }
-     const canvas=document.createElement('canvas');
-     canvas.width=cameraVideo.videoWidth;
-     canvas.height=cameraVideo.videoHeight;
-     const context=canvas.getContext('2d');
-     if(!context)throw new Error('写真を作成できませんでした。');
-     context.drawImage(cameraVideo,0,0,canvas.width,canvas.height);
-     const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.82));
-     if(!blob)throw new Error('写真を作成できませんでした。');
-     if(blob.size>2*1024*1024)throw new Error('写真のサイズが上限を超えています。');
-     const dataUrl=await new Promise((resolve,reject)=>{
-       const reader=new FileReader();
-       reader.onload=()=>resolve(String(reader.result||''));
-       reader.onerror=()=>reject(new Error('写真を読み込めませんでした。'));
-       reader.readAsDataURL(blob);
-     });
-     const image=String(dataUrl).split(',')[1]||'';
-     const response=await fetch('https://kcvaxtymwuokpzveqrms.supabase.co/functions/v1/nline-admin',{
-       method:'POST',
-       headers:{'Content-Type':'application/json','apikey':'sb_publishable_TEPTiyGCV99UeHFSYAPy0Q_uQ2eajS6'},
-       body:JSON.stringify({action:'upload_photo',image})
-     });
-     const result=await response.json().catch(()=>({}));
-     if(!response.ok)throw new Error(result.error||'写真を保存できませんでした。');
-     $('noticeText').textContent='テスト撮影を管理画面に保存しました。';
-   }catch(error){
-     $('noticeText').textContent=error?.message||'テスト撮影に失敗しました。';
-   }finally{
-     stopCamera();
-     button.disabled=false;
-   }
+     const reg=await navigator.serviceWorker.ready;
+     await reg.showNotification('N-LINE ASSISTANT',{body:'通知テストです。',icon:'./icon.svg',tag:'nline-test'});
+     $('noticeText').textContent='通知テストを送信しました。';
+   }catch(error){$('noticeText').textContent=error?.message||'通知テストに失敗しました。';}
+   finally{button.disabled=false;}
  }
  function render(){
    $('durationInput').disabled=running||elapsedBefore>0;
@@ -332,13 +300,13 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
    if(elapsed>=totalSeconds){elapsedBefore=totalSeconds;running=false;ended=true;cancelAnimationFrame(raf);releaseWake();render();return;}
    const cycle=Math.floor(elapsed/PERIOD);
    const pos=elapsed-cycle*PERIOD;
-   if(pos>=ALERT_AT && announcedCycle!==cycle && cycle<cycleCount()){announcedCycle=cycle;announce();$('notice').classList.add('warn');$('noticeText').textContent='もう少しでカメラです。';}
+   if(pos>=ALERT_AT && announcedCycle!==cycle && cycle<cycleCount()){announcedCycle=cycle;announce();$('notice').classList.add('warn');$('noticeText').textContent='もう少しで、カメラです。';}
    render();scheduleTick();
  }
  async function acquireWake(){try{if('wakeLock'in navigator)wakeLock=await navigator.wakeLock.request('screen')}catch(e){}}
  function releaseWake(){if(wakeLock){wakeLock.release().catch(()=>{});wakeLock=null}}
  async function startPause(){
-   if(running){elapsedBefore+=(performance.now()-startedAt)/1000;running=false;stopTick();releaseWake();render();return;}
+   if(running){elapsedBefore+=(performance.now()-startedAt)/1000;running=false;stopTick();releaseWake();cancelPush();render();return;}
    // Request camera permission from the Start/Resume tap, then immediately release the camera.
    const cameraReady=await ensureCamera();
    if(!cameraReady)return;
@@ -346,15 +314,15 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
    if(ended||elapsedBefore>=totalSeconds){elapsedBefore=0;announcedCycle=-1;ended=false;$('total').classList.remove('complete');}
    // Start audio while the tap is still active, then keep the screen awake when supported.
    unlockAudio();
-   running=true;startedAt=performance.now();acquireWake();render();scheduleTick();
+   running=true;startedAt=performance.now();acquireWake();render();scheduleTick();\n   if($('pushNotifications').checked){try{await enablePush();await schedulePush(elapsedBefore);}catch(e){$('noticeText').textContent=e?.message||'プッシュ通知を設定できませんでした。';$('pushNotifications').checked=false;}}
  }
- function reset(){running=false;ended=false;elapsedBefore=0;announcedCycle=-1;stopTick();releaseWake();if('speechSynthesis'in window)speechSynthesis.cancel();$('total').classList.remove('complete');$('notice').classList.remove('warn');$('noticeText').textContent='利用時間を入力してスタートを押してください。';render();}
+ function reset(){running=false;ended=false;elapsedBefore=0;announcedCycle=-1;stopTick();releaseWake();cancelPush();if('speechSynthesis'in window)speechSynthesis.cancel();$('total').classList.remove('complete');$('notice').classList.remove('warn');$('noticeText').textContent='利用時間を入力してスタートを押してください。';render();}
  $('durationInput').addEventListener('change',()=>{
    if(running||elapsedBefore>0)return;
    const value=Number($('durationInput').value);
    if(!Number.isFinite(value)||!Number.isInteger(value)||value<1){$('durationInput').value=String(totalSeconds/60);return;}
    totalSeconds=value*60;
-   $('durationLabel').textContent='VIDEO SESSION · '+value+' MINUTES';
+   $('durationLabel').textContent='SESSION · '+value+' MINUTES';
    render();
  });
  $('lowPowerToggle').addEventListener('click',()=>{
@@ -363,9 +331,9 @@ footer{text-align:center;color:#71839d;font-size:11px;line-height:1.6;margin:15p
  });
  $('start').addEventListener('click',startPause);
  $('reset').addEventListener('click',reset);
- $('testSound').addEventListener('click',testSound);
+ $('testSound').addEventListener('click',testSound);\n $('pushNotifications').addEventListener('change',async()=>{\n   if($('pushNotifications').checked){try{await enablePush();if(running)await schedulePush(elapsedBefore+(performance.now()-startedAt)/1000);$('noticeText').textContent='プッシュ通知 ON';}catch(e){$('pushNotifications').checked=false;$('noticeText').textContent=e?.message||'通知を有効にできませんでした。';}}else{await cancelPush();$('noticeText').textContent='プッシュ通知 OFF';}\n });
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&running){render();}});
- window.addEventListener('pagehide',stopCamera);
+
  // Prevent iOS Safari gesture-based pinch and double-tap zoom on this timer interface.
  document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
  let lastTouchEnd=0;
